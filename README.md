@@ -9,12 +9,16 @@
   <strong>Cloud Native New Delhi</strong> events.
 </p>
 
+<p align="center">
+  <a href="https://github.com/satyampsoni/cloud-native-passport/actions/workflows/ci.yml"><img src="https://github.com/satyampsoni/cloud-native-passport/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+</p>
+
 ---
 
 ## Features
 
 - **Mobile registration** at `/register`, opened from a QR code. Attendees see a live preview of their passport before they submit.
-- **Organiser desk** at `/admin`: live registrations, search, edit, issue, print, reprint, bulk print, print history and CSV export.
+- **Organiser desk** at `/admin`: live registrations, keyboard search (`/`), edit, issue, delete, print, reprint, bulk print, print history and CSV export.
 - **Template editor** to align fields with the passport artwork, calibrate the printer and run test prints.
 - **Two ways to print**: the browser print dialog, or straight to a printer connected to the desk computer (no dialog).
 - **Two print modes**: full sticker on blank labels, or attendee data only on pre-printed rolls.
@@ -60,6 +64,21 @@ Phones on the same Wi-Fi can open the dev server by its network address, for exa
 | [Printing](docs/printing.md) | Print modes, printer setup, calibration, direct printing |
 | [Sticker engine](docs/sticker-engine.md) | Template coordinates, rendering, text fitting, decorative code |
 | [Limitations](docs/limitations.md) | Known limitations and assumptions |
+
+## CI/CD
+
+GitHub Actions runs on every push and pull request:
+
+| Workflow | What it does |
+| --- | --- |
+| [`ci.yml`](.github/workflows/ci.yml) | `npm ci`, lint, typecheck, unit tests and a production build |
+| [`deploy.yml`](.github/workflows/deploy.yml) | After CI passes: production deploy to Vercel from `main`, preview deploys for pull requests |
+| [`dependabot.yml`](.github/dependabot.yml) | Weekly dependency and action updates |
+
+Deployment needs three repository secrets (**Settings → Secrets and variables → Actions**): `VERCEL_TOKEN`
+(from [vercel.com/account/tokens](https://vercel.com/account/tokens)), and `VERCEL_ORG_ID` / `VERCEL_PROJECT_ID`
+from `.vercel/project.json` after `vercel link`. Without them the deploy job is skipped and CI still runs.
+Runtime configuration (Supabase keys) stays in the Vercel project's environment variables, never in GitHub.
 
 ## Contributing
 
