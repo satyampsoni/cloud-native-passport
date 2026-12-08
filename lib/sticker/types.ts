@@ -105,4 +105,6 @@ export interface StickerData {
   membership: string;
   /** ISO date (YYYY-MM-DD) in IST, or null while the passport is pending. */
   issueDate: string | null;
+  /** The passport's opaque QR code (24 hex characters). Previews without one show a sample code. */
+  qrCode?: string | null;
 }

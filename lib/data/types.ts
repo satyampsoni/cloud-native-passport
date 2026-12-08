@@ -25,6 +25,8 @@ export interface DirectoryRow {
   lastPrintStatus: PrintStatus | null;
   lastPrintAt: string | null;
   printedCount: number;
+  /** Opaque code printed in the sticker's QR; maps back to this passport. */
+  qrCode: string;
 }
 
 export interface Stats {
@@ -84,7 +86,7 @@ export interface PhotoUpload {
 }
 
 export type RegisterResult =
-  | { result: "created"; passportNumber: string; givenName: string; surname: string; photoSaved: boolean }
+  | { result: "created"; passportNumber: string; qrCode: string; givenName: string; surname: string; photoSaved: boolean }
   | { result: "duplicate" };
 
 export interface PublicRepo {
@@ -135,6 +137,7 @@ export interface AdminRepo {
   saveTemplate(template: StickerTemplate): Promise<StoredTemplate>;
   uploadBackground(bytes: Uint8Array): Promise<string>;
   getByPassportNumber(passportNumber: string): Promise<DirectoryRow | null>;
+  getByQrCode(qrCode: string): Promise<DirectoryRow | null>;
   /** Newest first (event date, then creation time). */
   listEvents(): Promise<EventRow[]>;
   getEvent(eventId: string): Promise<EventRow | null>;
@@ -156,6 +159,7 @@ export function stickerDataFromRow(row: DirectoryRow): StickerData {
     givenName: row.givenName,
     membership: row.membership,
     issueDate: row.status === "issued" ? row.issueDate : null,
+    qrCode: row.qrCode,
   };
 }
 

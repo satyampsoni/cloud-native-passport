@@ -241,10 +241,10 @@ export interface ScannedAttendee {
 /** Resolves a scanned QR (or typed passport number) to the attendee and the events they attended. */
 export async function lookupPassportAction(scanned: string): Promise<{ ok: true; attendee: ScannedAttendee } | { ok: false; error: string }> {
   const { repo } = await requireAdmin();
-  const number = typeof scanned === "string" ? parsePassportScan(scanned.slice(0, 300)) : null;
-  if (!number) return { ok: false, error: "That isn't a Community Passport QR code." };
-  const row = await repo.getByPassportNumber(number);
-  if (!row) return { ok: false, error: `No passport found for ${number}.` };
+  const scan = typeof scanned === "string" ? parsePassportScan(scanned.slice(0, 300)) : null;
+  if (!scan) return { ok: false, error: "That isn't a Community Passport QR code." };
+  const row = scan.kind === "code" ? await repo.getByQrCode(scan.code) : await repo.getByPassportNumber(scan.number);
+  if (!row) return { ok: false, error: scan.kind === "code" ? "This passport QR code isn't recognised." : `No passport found for ${scan.number}.` };
   return {
     ok: true,
     attendee: {

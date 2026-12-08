@@ -44,6 +44,7 @@ interface Passport {
   status: "pending" | "issued";
   issueDate: string | null;
   issuedAt: string | null;
+  qrCode: string;
 }
 interface Job extends Omit<PrintJobRow, "passportNumber" | "attendeeName"> {
   requestId: string;
@@ -115,6 +116,7 @@ function seed(): Store {
       status: issued ? "issued" : "pending",
       issueDate: issued ? istDateString() : null,
       issuedAt: issued ? createdAt : null,
+      qrCode: newQrCode(),
     };
     store.passports.set(p.id, p);
     if (lastPrint) {
@@ -137,6 +139,11 @@ function seed(): Store {
   store.events.push(kcd, { id: uuid(), name: "Cloud Native New Delhi Meetup", eventDate: istDateString(), createdAt: new Date(start).toISOString() });
   [...store.attendees.values()].slice(0, 3).forEach((a) => store.attendance.push({ eventId: kcd.id, attendeeId: a.id, addedAt: kcd.createdAt }));
   return store;
+}
+
+/** 24 random upper-case hex characters, like the database default. */
+function newQrCode(): string {
+  return [...crypto.getRandomValues(new Uint8Array(12))].map((b) => b.toString(16).padStart(2, "0")).join("").toUpperCase();
 }
 
 // ---- persistence (local mode) ----
@@ -162,7 +169,8 @@ function load(): Store | null {
         { ...a, photo: a.photo ? ({ bytes: new Uint8Array(Buffer.from(a.photo.b64, "base64")), contentType: a.photo.contentType } as Photo) : null },
       ]),
     ),
-    passports: new Map(s.passports.map((p) => [p.id, p])),
+    // Snapshots from before QR codes existed get one now.
+    passports: new Map(s.passports.map((p) => [p.id, { ...p, qrCode: p.qrCode ?? newQrCode() }])),
     jobs: s.jobs,
     serial: s.serial,
     templates: s.templates,
@@ -221,6 +229,7 @@ function row(p: Passport): DirectoryRow {
     lastPrintStatus: last?.status ?? null,
     lastPrintAt: last?.createdAt ?? null,
     printedCount: jobs.filter((j) => j.status === "printed").length,
+    qrCode: p.qrCode,
   };
 }
 
@@ -261,9 +270,10 @@ const repo: PublicRepo & AdminRepo = {
       status: "pending",
       issueDate: null,
       issuedAt: null,
+      qrCode: newQrCode(),
     };
     s.passports.set(p.id, p);
-    return { result: "created", passportNumber: number(p.serial), givenName: a.givenName, surname: a.surname, photoSaved: Boolean(photo) };
+    return { result: "created", passportNumber: number(p.serial), qrCode: p.qrCode, givenName: a.givenName, surname: a.surname, photoSaved: Boolean(photo) };
   },
 
   async stats(): Promise<Stats> {
@@ -327,6 +337,10 @@ const repo: PublicRepo & AdminRepo = {
 
   async getPhoto(attendeeId) {
     return store().attendees.get(attendeeId)?.photo ?? null;
+  },
+
+  async getByQrCode(qrCode) {
+    return allRows().find((r) => r.qrCode === qrCode) ?? null;
   },
 
   async getByPassportNumber(passportNumber) {

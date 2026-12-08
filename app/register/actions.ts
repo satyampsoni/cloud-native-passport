@@ -7,7 +7,7 @@ import { validateRegistration, type FieldErrors } from "@/lib/validation";
 export type RegisterState =
   | { status: "idle" }
   | { status: "error"; errors: FieldErrors }
-  | { status: "created"; passportNumber: string; name: string; photoSaved: boolean }
+  | { status: "created"; passportNumber: string; qrCode: string; name: string; photoSaved: boolean }
   | { status: "duplicate" };
 
 export async function registerAction(_prev: RegisterState, form: FormData): Promise<RegisterState> {
@@ -27,6 +27,7 @@ export async function registerAction(_prev: RegisterState, form: FormData): Prom
     return {
       status: "created",
       passportNumber: result.passportNumber,
+      qrCode: result.qrCode,
       name: [result.givenName, result.surname].filter(Boolean).join(" "),
       photoSaved: result.photoSaved,
     };

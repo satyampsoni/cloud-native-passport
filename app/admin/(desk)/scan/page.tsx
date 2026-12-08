@@ -21,5 +21,5 @@ async function Scan({ searchParams }: { searchParams: PageProps<"/admin/scan">["
   const p = Array.isArray(sp.p) ? sp.p[0] : sp.p;
   const events = await repo.listEvents();
   // Opened from a phone camera scan (/P/<number> redirects here): look that passport up straight away.
-  return <ScanDesk events={events} today={istDateString()} initialScan={p ? parsePassportScan(p) : null} />;
+  return <ScanDesk events={events} today={istDateString()} initialScan={p && parsePassportScan(p)?.kind === "number" ? p : null} />;
 }

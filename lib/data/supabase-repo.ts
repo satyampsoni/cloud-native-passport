@@ -47,6 +47,7 @@ function toDirectoryRow(r: Row): DirectoryRow {
     lastPrintStatus: (r.last_print_status as DirectoryRow["lastPrintStatus"]) ?? null,
     lastPrintAt: (r.last_print_at as string | null) ?? null,
     printedCount: Number(r.printed_count ?? 0),
+    qrCode: r.qr_code as string,
   };
 }
 
@@ -79,6 +80,8 @@ export function supabasePublicRepo(service: SupabaseClient): PublicRepo {
       if (!result || result.result === "duplicate") return { result: "duplicate" };
 
       const attendeeId = result.attendee_id as string;
+      const { data: pass, error: pe } = await service.from("passports").select("qr_code").eq("attendee_id", attendeeId).single();
+      if (pe) fail("load passport code", pe);
       let photoSaved = false;
       if (photo) {
         const path = `attendees/${attendeeId}/photo-${Date.now()}.${photo.type.ext}`;
@@ -96,6 +99,7 @@ export function supabasePublicRepo(service: SupabaseClient): PublicRepo {
       return {
         result: "created",
         passportNumber: result.passport_number as string,
+        qrCode: pass.qr_code as string,
         givenName: input.givenName,
         surname: input.surname,
         photoSaved,
@@ -370,6 +374,12 @@ export function supabaseAdminRepo(db: SupabaseClient): AdminRepo {
       });
       if (error) fail("save template", error);
       return fromTemplateRow(data as Row);
+    },
+
+    async getByQrCode(qrCode) {
+      const { data, error } = await db.from("attendee_directory").select("*").eq("qr_code", qrCode).maybeSingle();
+      if (error) fail("look up passport code", error);
+      return data ? toDirectoryRow(data as Row) : null;
     },
 
     async getByPassportNumber(passportNumber) {

@@ -2,9 +2,10 @@ import { splitIsoDate } from "@/lib/dates";
 import { decorativeCode } from "./code";
 import { FONT_STACKS } from "./fonts";
 import { fitText, PT_TO_MM } from "./measure";
-import { PASSPORT_NUMBER_RE, passportQrText, qrPath } from "./qr";
+import { passportQrText, QR_CODE_RE, qrPath } from "./qr";
 
-const SAMPLE_QR_NUMBER = "DELK8S000000";
+/** Shown on previews and samples that have no real passport code; it maps to nobody. */
+const SAMPLE_QR_CODE = "000000000000000000000000";
 import {
   TEXT_FIELD_KEYS,
   type PrintMode,
@@ -144,10 +145,10 @@ export function renderStickerSvg(template: StickerTemplate, data: StickerData, o
     const pad = (v: number) => n(v);
     // White backing only matters when we print the artwork ourselves; printers don't print white.
     if (qr.background && full) parts.push(`<rect x="${pad(qr.x)}" y="${pad(qr.y)}" width="${pad(qr.size)}" height="${pad(qr.size)}" fill="#FFFFFF"/>`);
-    // No number yet (the registration preview): show a sample code so attendees see where theirs goes.
-    // Printing always has a real number.
-    const number = PASSPORT_NUMBER_RE.test(data.passportNumber) ? data.passportNumber : SAMPLE_QR_NUMBER;
-    const { d } = qrPath(passportQrText(number), qr.size);
+    // Previews before registration (and template samples) show a sample code; real stickers carry
+    // the passport's own opaque code.
+    const code = data.qrCode && QR_CODE_RE.test(data.qrCode) ? data.qrCode : SAMPLE_QR_CODE;
+    const { d } = qrPath(passportQrText(code), qr.size);
     parts.push(`<path transform="translate(${pad(qr.x)} ${pad(qr.y)})" d="${d}" fill="#0B1F3A" shape-rendering="crispEdges"/>`);
   }
 

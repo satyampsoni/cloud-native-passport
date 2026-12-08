@@ -132,8 +132,12 @@ describe("demo repository (mirrors database rules)", () => {
     expect((await demoRepo.eventsForAttendee(row.attendeeId)).some((e) => e.id === newest.id)).toBe(false);
   });
 
-  it("finds passports by number", async () => {
-    expect((await demoRepo.getByPassportNumber("DELK8S000002"))?.givenName).toBe("Rudraksh");
+  it("finds passports by number and by their QR code", async () => {
+    const row = await demoRepo.getByPassportNumber("DELK8S000002");
+    expect(row?.givenName).toBe("Rudraksh");
+    expect(row?.qrCode).toMatch(/^[0-9A-F]{24}$/);
+    expect((await demoRepo.getByQrCode(row!.qrCode))?.passportNumber).toBe("DELK8S000002");
+    expect(await demoRepo.getByQrCode("000000000000000000000000")).toBeNull();
     expect(await demoRepo.getByPassportNumber("DELK8S999999")).toBeNull();
   });
 });

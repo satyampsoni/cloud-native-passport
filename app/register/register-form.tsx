@@ -30,11 +30,13 @@ function PassportPreview({
   values,
   photoUrl,
   passportNumber,
+  qrCode,
   caption = "Preview · your passport number is assigned when you register",
 }: {
   values: RegistrationInput;
   photoUrl: string | null;
   passportNumber?: string;
+  qrCode?: string;
   caption?: string | null;
 }) {
   const [template, setTemplate] = useState<StickerTemplate | null | undefined>(undefined);
@@ -57,6 +59,7 @@ function PassportPreview({
     givenName: values.givenName,
     membership: "Community Member",
     issueDate: istDateString(),
+    qrCode: qrCode ?? null,
   };
   return (
     <figure className="enter">
@@ -194,12 +197,12 @@ function ActionBar({ children, className = "" }: { children: React.ReactNode; cl
 
 /** The attendee's own passport, kept on this device so reopening the page shows it again. */
 const MINE_KEY = "passport.mine";
-type Mine = { passportNumber: string; givenName: string; surname: string };
+type Mine = { passportNumber: string; qrCode: string; givenName: string; surname: string };
 function readMine(): Mine | null {
   try {
     const m = JSON.parse(localStorage.getItem(MINE_KEY) ?? "null");
-    if (m && typeof m.passportNumber === "string" && /^DELK8S\d{6}$/.test(m.passportNumber))
-      return { passportNumber: m.passportNumber, givenName: String(m.givenName ?? ""), surname: String(m.surname ?? "") };
+    if (m && typeof m.passportNumber === "string" && /^DELK8S\d{6}$/.test(m.passportNumber) && typeof m.qrCode === "string" && /^[0-9A-F]{24}$/.test(m.qrCode))
+      return { passportNumber: m.passportNumber, qrCode: m.qrCode, givenName: String(m.givenName ?? ""), surname: String(m.surname ?? "") };
   } catch {}
   return null;
 }
@@ -212,6 +215,7 @@ function writeMine(m: Mine | null) {
 
 function Done({
   passportNumber,
+  qrCode,
   givenName,
   surname,
   photoUrl,
@@ -256,6 +260,7 @@ function Done({
           values={{ givenName, surname, email: "", organisation: "" }}
           photoUrl={photoUrl}
           passportNumber={passportNumber}
+          qrCode={qrCode}
           caption="Your sticker is printed when the desk issues your passport"
         />
       </div>
@@ -320,7 +325,7 @@ function RegisterFlow({ initial, onReset, persist }: { initial: RegistrationInpu
 
   useEffect(() => {
     if (!persist) return; // the pre-hydration render must not overwrite the saved draft
-    if (state.status === "created") writeMine({ passportNumber: state.passportNumber, givenName: values.givenName, surname: values.surname });
+    if (state.status === "created") writeMine({ passportNumber: state.passportNumber, qrCode: state.qrCode, givenName: values.givenName, surname: values.surname });
     if (state.status === "created" || state.status === "duplicate") writeDraft(null);
     else writeDraft(values);
   }, [values, state, persist]);
@@ -348,6 +353,7 @@ function RegisterFlow({ initial, onReset, persist }: { initial: RegistrationInpu
     return (
       <Done
         passportNumber={state.passportNumber}
+        qrCode={state.qrCode}
         givenName={values.givenName || state.name}
         surname={values.surname}
         photoUrl={photo?.url ?? null}
