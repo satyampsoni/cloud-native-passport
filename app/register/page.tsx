@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import { BrandLockup } from "@/components/brand";
 import { RegisterForm } from "./register-form";
+import { GitHubIcon } from "@/components/github-corner";
+import { FEEDBACK_URL } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Get your passport" };
 
 export default function RegisterPage() {
   return (
     <div className="flex flex-1 flex-col bg-gradient-to-b from-brand-50 via-white to-white">
-      <main className="mx-auto w-full max-w-md flex-1 px-5 pt-8 pb-16 sm:pt-12">
+      <main className="mx-auto w-full max-w-md flex-1 px-5 pt-8 pb-24 sm:pt-12">
         <header className="enter mb-7 text-center">
           <BrandLockup width={132} className="mx-auto h-auto" />
           <h1 className="mt-6 text-[26px] font-semibold tracking-tight">Get your Community Passport</h1>
@@ -21,6 +23,18 @@ export default function RegisterPage() {
         <p className="enter enter-3 mt-8 text-center text-xs leading-relaxed text-muted">
           Your details are used only to issue your passport at Cloud Native New Delhi events and are visible only to
           the organising team.
+        </p>
+        <p className="enter enter-3 mt-4 flex items-center justify-center gap-1.5 text-sm text-muted">
+          Have feedback?
+          <a
+            href={FEEDBACK_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 font-medium text-brand-600 underline-offset-4 transition-colors hover:text-brand-700 hover:underline"
+          >
+            <GitHubIcon size={15} />
+            GitHub
+          </a>
         </p>
       </main>
     </div>
