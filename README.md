@@ -72,12 +72,10 @@ GitHub Actions runs on every push and pull request:
 | Workflow | What it does |
 | --- | --- |
 | [`ci.yml`](.github/workflows/ci.yml) | `npm ci`, lint, typecheck, unit tests and a production build |
-| [`deploy.yml`](.github/workflows/deploy.yml) | After CI passes: production deploy to Vercel from `main`, preview deploys for pull requests |
 | [`dependabot.yml`](.github/dependabot.yml) | Weekly dependency and action updates |
 
-Deployment needs three repository secrets (**Settings → Secrets and variables → Actions**): `VERCEL_TOKEN`
-(from [vercel.com/account/tokens](https://vercel.com/account/tokens)), and `VERCEL_ORG_ID` / `VERCEL_PROJECT_ID`
-from `.vercel/project.json` after `vercel link`. Without them the deploy job is skipped and CI still runs.
+Deployment uses Vercel's Git integration: every push to `main` deploys to production and every pull request
+gets a preview deployment. CI checks the same commits in parallel.
 Runtime configuration (Supabase keys) stays in the Vercel project's environment variables, never in GitHub.
 
 ## Contributing
