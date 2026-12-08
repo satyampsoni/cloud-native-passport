@@ -415,7 +415,6 @@ function RegisterFlow({ initial, onReset, persist }: { initial: RegistrationInpu
       ["Given name", values.givenName],
       ["Surname", values.surname || "—"],
       ["Email", values.email],
-      ["Company or university", values.organisation || "—"],
     ];
     return (
       <div ref={topRef} className="step-in">
@@ -488,10 +487,7 @@ function RegisterFlow({ initial, onReset, persist }: { initial: RegistrationInpu
         <input id="surname" className="input" autoComplete="family-name" maxLength={LIMITS.name} value={values.surname} onChange={set("surname")} onBlur={check("surname")} enterKeyHint="next" aria-invalid={Boolean(errors.surname)} />
       </Field>
       <Field id="email" label="Email address" error={errors.email}>
-        <input id="email" type="email" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} className="input" autoComplete="email" placeholder="name@example.com" maxLength={LIMITS.email} value={values.email} onChange={set("email")} onBlur={check("email")} enterKeyHint="next" aria-invalid={Boolean(errors.email)} required />
-      </Field>
-      <Field id="organisation" label="Company or university" optional error={errors.organisation}>
-        <input id="organisation" className="input" autoComplete="organization" maxLength={LIMITS.organisation} value={values.organisation} onChange={set("organisation")} onBlur={check("organisation")} enterKeyHint="done" aria-invalid={Boolean(errors.organisation)} />
+        <input id="email" type="email" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} className="input" autoComplete="email" placeholder="name@example.com" maxLength={LIMITS.email} value={values.email} onChange={set("email")} onBlur={check("email")} enterKeyHint="done" aria-invalid={Boolean(errors.email)} required />
       </Field>
 
       <div>

@@ -15,7 +15,7 @@ export async function registerAction(_prev: RegisterState, form: FormData): Prom
     givenName: form.get("givenName"),
     surname: form.get("surname"),
     email: form.get("email"),
-    organisation: form.get("organisation"),
+    organisation: "", // no longer asked at registration
   });
   const photo = await checkPhoto(form.get("photo") as File | null);
   if (photo && !photo.ok) errors.photo = photo.error;
