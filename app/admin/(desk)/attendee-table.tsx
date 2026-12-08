@@ -1,9 +1,12 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useToast } from "@/components/toast";
+import { Spinner } from "@/components/spinner";
 import { issuePassportsAction } from "@/app/admin/actions";
 import { usePrinter } from "@/components/print/printer-provider";
+import { DeleteAttendeesButton } from "@/components/delete-attendees";
 import { PrintModeToggle, usePrintMode } from "@/components/print/use-print-mode";
 import { PassportBadge, PrintStatusText } from "@/components/status-badge";
 import { formatDateTimeIST } from "@/lib/dates";
@@ -17,6 +20,23 @@ export function AttendeeTable({ rows, q, status }: { rows: DirectoryRow[]; q: st
   const [search, setSearch] = useState(q);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [issuing, startIssue] = useTransition();
+  const [searching, startSearch] = useTransition();
+  const toast = useToast();
+  const searchRef = useRef<HTMLInputElement>(null);
+
+  // "/" jumps to search from anywhere on the desk.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement;
+      if (e.key !== "/" || e.metaKey || e.ctrlKey || el.closest("input, textarea, select, [contenteditable]")) return;
+      if (document.querySelector("dialog[open]")) return;
+      e.preventDefault();
+      searchRef.current?.focus();
+      searchRef.current?.select();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   // Debounced search → URL (?q=), so results are server-filtered and shareable.
   useEffect(() => {
@@ -25,7 +45,7 @@ export function AttendeeTable({ rows, q, status }: { rows: DirectoryRow[]; q: st
       const params = new URLSearchParams();
       if (search.trim()) params.set("q", search.trim());
       if (status !== "all") params.set("status", status);
-      router.replace(`${pathname}${params.size ? "?" + params : ""}`, { scroll: false });
+      startSearch(() => router.replace(`${pathname}${params.size ? "?" + params : ""}`, { scroll: false }));
     }, 250);
     return () => clearTimeout(t);
   }, [search, q, status, pathname, router]);
@@ -44,7 +64,9 @@ export function AttendeeTable({ rows, q, status }: { rows: DirectoryRow[]; q: st
     setSelected(next);
   };
   const issue = (ids: string[]) => startIssue(async () => {
-    await issuePassportsAction(ids);
+    const res = await issuePassportsAction(ids);
+    const n = res.issued;
+    toast(n === 1 ? "Passport issued" : `${n} passports issued`);
     router.refresh();
   });
 
@@ -59,14 +81,30 @@ export function AttendeeTable({ rows, q, status }: { rows: DirectoryRow[]; q: st
   return (
     <section className="mt-8" aria-label="Attendees">
       <div className="flex flex-wrap items-center gap-3">
-        <input
-          type="search"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search name, email or passport no."
-          className="input w-80"
-          aria-label="Search attendees"
-        />
+        <div className="relative">
+          <input
+            ref={searchRef}
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape" && search) {
+                e.preventDefault();
+                setSearch("");
+              }
+            }}
+            placeholder="Search name, email or passport no."
+            className="input w-80 pr-10"
+            aria-label="Search attendees"
+          />
+          <span className="pointer-events-none absolute inset-y-0 right-2.5 flex items-center text-muted">
+            {searching ? (
+              <Spinner className="size-3.5" />
+            ) : (
+              !search && <kbd className="rounded border border-line bg-paper px-1.5 font-mono text-[11px] leading-5">/</kbd>
+            )}
+          </span>
+        </div>
         <div className="flex rounded-md border border-line p-0.5 text-[13px]">
           {(["all", "pending", "issued"] as const).map((s) => (
             <Link
@@ -91,6 +129,15 @@ export function AttendeeTable({ rows, q, status }: { rows: DirectoryRow[]; q: st
           <span className="font-medium">{sel.size} selected</span>
           <button className="btn-ghost btn-sm text-muted" onClick={() => setSelected(new Set())}>Clear</button>
           <div className="ml-auto flex gap-2">
+            <DeleteAttendeesButton
+              className="btn-ghost btn-sm text-accent hover:bg-accent-soft"
+              targets={selectedRows.map((r) => ({
+                attendeeId: r.attendeeId,
+                name: [r.givenName, r.surname].filter(Boolean).join(" "),
+                passportNumber: r.passportNumber,
+              }))}
+              onDeleted={() => setSelected(new Set())}
+            />
             {pendingSel.length > 0 && (
               <button className="btn-secondary btn-sm" disabled={issuing} onClick={() => issue(pendingSel.map((r) => r.passportId))}>
                 Issue {pendingSel.length}
@@ -114,7 +161,7 @@ export function AttendeeTable({ rows, q, status }: { rows: DirectoryRow[]; q: st
         </div>
       )}
 
-      <div className="mt-4 rounded-xl border border-line">
+      <div className={`mt-4 rounded-xl border border-line transition-opacity duration-200 ${searching ? "opacity-60" : ""}`}>
         <table className="w-full text-left text-sm">
           <thead className="sticky top-[57px] z-10 border-b border-line bg-paper text-xs text-muted">
             <tr>
@@ -139,7 +186,16 @@ export function AttendeeTable({ rows, q, status }: { rows: DirectoryRow[]; q: st
           </thead>
           <tbody className="divide-y divide-line">
             {rows.map((r) => (
-              <tr key={r.passportId} className={`row-cv group transition-colors duration-100 ${sel.has(r.passportId) ? "bg-brand-50" : "hover:bg-paper"}`}>
+              <tr
+                key={r.passportId}
+                onClick={(e) => {
+                  // Whole row opens the attendee, except clicks on its controls.
+                  if ((e.target as HTMLElement).closest("a, button, input, label")) return;
+                  if (window.getSelection()?.toString()) return;
+                  router.push(`/admin/attendees/${r.attendeeId}`);
+                }}
+                className={`row-cv group cursor-pointer transition-colors duration-100 ${sel.has(r.passportId) ? "bg-brand-50" : "hover:bg-paper"}`}
+              >
                 <td className="py-3 pl-4">
                   <input
                     type="checkbox"
@@ -186,8 +242,24 @@ export function AttendeeTable({ rows, q, status }: { rows: DirectoryRow[]; q: st
             ))}
             {rows.length === 0 && (
               <tr>
-                <td colSpan={7} className="px-4 py-14 text-center text-sm text-muted">
-                  {q || status !== "all" ? "No attendees match these filters." : "No registrations yet. Share the QR code to get started."}
+                <td colSpan={7} className="px-4 py-16 text-center text-sm text-muted">
+                  {q || status !== "all" ? (
+                    <>
+                      <p className="font-medium text-navy">No attendees match</p>
+                      <p className="mt-1">Try a different name, email or passport number.</p>
+                    </>
+                  ) : (
+                    <>
+                      <p className="font-medium text-navy">No registrations yet</p>
+                      <p className="mt-1">
+                        Share the{" "}
+                        <Link href="/admin/qr" className="font-medium text-brand-600 hover:underline">
+                          registration QR code
+                        </Link>{" "}
+                        to get started.
+                      </p>
+                    </>
+                  )}
                 </td>
               </tr>
             )}

@@ -9,6 +9,7 @@ import { PassportBadge } from "@/components/status-badge";
 import { PrintHistoryTable } from "../../prints/print-history-table";
 import { EditAttendeeForm } from "./edit-form";
 import { StickerPanel } from "./sticker-panel";
+import { DeleteAttendeesButton } from "@/components/delete-attendees";
 
 export const metadata: Metadata = { title: "Attendee" };
 
@@ -70,6 +71,17 @@ async function Attendee({ params }: { params: Promise<{ id: string }> }) {
               hasPhoto={row.hasPhoto}
               initial={{ givenName: row.givenName, surname: row.surname, email: row.email, organisation: row.organisation ?? "" }}
             />
+          </div>
+          <div className="rounded-xl border border-accent/25 p-5">
+            <h2 className="text-sm font-semibold">Delete attendee</h2>
+            <p className="mt-1 text-sm text-muted">Removes the registration, passport, print history and photo permanently.</p>
+            <div className="mt-4">
+              <DeleteAttendeesButton
+                targets={[{ attendeeId: row.attendeeId, name: fullName(row), passportNumber: row.passportNumber }]}
+                label="Delete attendee"
+                redirectTo="/admin"
+              />
+            </div>
           </div>
         </aside>
       </div>
