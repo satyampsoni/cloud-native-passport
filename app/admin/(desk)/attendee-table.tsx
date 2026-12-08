@@ -81,7 +81,7 @@ export function AttendeeTable({ rows, q, status }: { rows: DirectoryRow[]; q: st
   return (
     <section className="mt-8" aria-label="Attendees">
       <div className="flex flex-wrap items-center gap-3">
-        <div className="relative">
+        <div className="relative w-full sm:w-auto">
           <input
             ref={searchRef}
             type="search"
@@ -94,14 +94,14 @@ export function AttendeeTable({ rows, q, status }: { rows: DirectoryRow[]; q: st
               }
             }}
             placeholder="Search name, email or passport no."
-            className="input w-80 pr-10"
+            className="input pr-10 sm:w-80"
             aria-label="Search attendees"
           />
           <span className="pointer-events-none absolute inset-y-0 right-2.5 flex items-center text-muted">
             {searching ? (
               <Spinner className="size-3.5" />
             ) : (
-              !search && <kbd className="rounded border border-line bg-paper px-1.5 font-mono text-[11px] leading-5">/</kbd>
+              !search && <kbd className="hidden rounded border border-line bg-paper px-1.5 font-mono text-[11px] leading-5 md:inline">/</kbd>
             )}
           </span>
         </div>
@@ -112,23 +112,23 @@ export function AttendeeTable({ rows, q, status }: { rows: DirectoryRow[]; q: st
               href={filterHref(s)}
               replace
               scroll={false}
-              className={`h-7 rounded px-3 leading-7 font-medium capitalize ${status === s ? "bg-brand-50 text-brand-700" : "text-muted hover:text-navy"}`}
+              className={`h-8 rounded px-3 leading-8 font-medium capitalize md:h-7 md:leading-7 ${status === s ? "bg-brand-50 text-brand-700" : "text-muted hover:text-navy"}`}
             >
               {s}
             </Link>
           ))}
         </div>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="flex w-full items-center justify-between gap-2 sm:ml-auto sm:w-auto">
           <PrintModeToggle mode={mode} onChange={setMode} />
           <a href={exportHref} className="btn-secondary btn-sm">Export CSV</a>
         </div>
       </div>
 
       {sel.size > 0 && (
-        <div className="mt-4 flex flex-wrap items-center gap-2 rounded-lg border border-brand-200 bg-brand-50 px-4 py-2.5 text-sm">
+        <div className="sticky bottom-[calc(env(safe-area-inset-bottom)+4.5rem)] z-20 mt-4 flex flex-wrap items-center gap-2 rounded-lg border border-brand-200 bg-brand-50 px-3 py-2.5 text-sm shadow-[0_8px_24px_-12px_rgba(11,31,58,0.35)] sm:px-4 md:static md:shadow-none">
           <span className="font-medium">{sel.size} selected</span>
           <button className="btn-ghost btn-sm text-muted" onClick={() => setSelected(new Set())}>Clear</button>
-          <div className="ml-auto flex gap-2">
+          <div className="ml-auto flex flex-wrap justify-end gap-2">
             <DeleteAttendeesButton
               className="btn-ghost btn-sm text-accent hover:bg-accent-soft"
               targets={selectedRows.map((r) => ({
@@ -161,8 +161,55 @@ export function AttendeeTable({ rows, q, status }: { rows: DirectoryRow[]; q: st
         </div>
       )}
 
-      <div className={`mt-4 rounded-xl border border-line transition-opacity duration-200 ${searching ? "opacity-60" : ""}`}>
-        <table className="w-full text-left text-sm">
+      <div className={`mt-4 rounded-xl border border-line transition-opacity ${rows.length === 0 ? "max-md:hidden" : ""} duration-200 ${searching ? "opacity-60" : ""}`}>
+        <ul className="divide-y divide-line md:hidden" aria-label="Attendees">
+          {rows.map((r) => (
+            <li key={r.passportId} className={`flex items-center gap-3 px-3 py-3 ${sel.has(r.passportId) ? "bg-brand-50" : ""}`}>
+              <label className="-m-2 flex shrink-0 items-center p-2">
+                <input
+                  type="checkbox"
+                  className="size-5 accent-brand-600"
+                  aria-label={`Select ${fullName(r)}`}
+                  checked={sel.has(r.passportId)}
+                  onChange={() => toggle(r.passportId)}
+                />
+              </label>
+              <Link href={`/admin/attendees/${r.attendeeId}`} className="min-w-0 flex-1 active:opacity-70">
+                <span className="block truncate font-medium">{fullName(r)}</span>
+                <span className="mt-0.5 flex items-center gap-2 text-xs text-muted">
+                  <span className="font-mono tracking-wide">{r.passportNumber}</span>
+                  <PassportBadge status={r.status} />
+                </span>
+                {r.lastPrintStatus && (
+                  <span className="mt-0.5 block text-xs">
+                    <PrintStatusText status={r.lastPrintStatus} />
+                  </span>
+                )}
+              </Link>
+              {r.status === "pending" ? (
+                <button className="btn-secondary btn-sm shrink-0" disabled={issuing} onClick={() => issue([r.passportId])}>
+                  Issue
+                </button>
+              ) : (
+                <button className="btn-secondary btn-sm shrink-0" disabled={printer.busy} onClick={() => printer.print({ passportIds: [r.passportId], mode })}>
+                  {r.printedCount > 0 ? "Reprint" : "Print"}
+                </button>
+              )}
+            </li>
+          ))}
+          {rows.length > 0 && (
+            <li className="px-3 py-2 text-xs text-muted">
+              <button
+                type="button"
+                className="font-medium text-brand-700"
+                onClick={() => setSelected(allChecked ? new Set() : new Set(rows.map((r) => r.passportId)))}
+              >
+                {allChecked ? "Clear selection" : `Select all ${rows.length}`}
+              </button>
+            </li>
+          )}
+        </ul>
+        <table className="hidden w-full text-left text-sm md:table">
           <thead className="sticky top-[57px] z-10 border-b border-line bg-paper text-xs text-muted">
             <tr>
               <th className="w-10 py-2.5 pl-4">
@@ -266,6 +313,11 @@ export function AttendeeTable({ rows, q, status }: { rows: DirectoryRow[]; q: st
           </tbody>
         </table>
       </div>
+      {rows.length === 0 && (
+        <p className="mt-4 rounded-xl border border-dashed border-line px-4 py-12 text-center text-sm text-muted md:hidden">
+          {q || status !== "all" ? "No attendees match. Try a different name, email or passport number." : "No registrations yet. Share the registration QR code to get started."}
+        </p>
+      )}
       {rows.length >= 500 && <p className="mt-2 text-xs text-muted">Showing the 500 most recent. Refine the search to find others.</p>}
     </section>
   );

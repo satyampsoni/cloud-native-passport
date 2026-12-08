@@ -107,7 +107,7 @@ dialog::backdrop {
 }
 
 @utility btn {
-  @apply inline-flex h-9 items-center justify-center gap-2 rounded-lg border px-3.5 text-sm font-medium whitespace-nowrap transition-[background-color,border-color,color,box-shadow,transform] duration-150 ease-out select-none active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500;
+  @apply inline-flex h-10 md:h-9 items-center justify-center gap-2 rounded-lg border px-3.5 text-sm font-medium whitespace-nowrap transition-[background-color,border-color,color,box-shadow,transform] duration-150 ease-out select-none active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500;
 }
 
 @utility btn-primary {
@@ -127,7 +127,7 @@ dialog::backdrop {
 }
 
 @utility btn-sm {
-  @apply h-8 px-2.5 text-[13px];
+  @apply h-9 px-3 text-[13px] md:h-8 md:px-2.5;
 }
 
 @utility input {
@@ -152,6 +152,13 @@ dialog::backdrop {
 
 @utility badge {
   @apply inline-flex items-center rounded px-1.5 py-0.5 text-[11px] font-medium tracking-wide uppercase;
+}
+
+/* On phones the organiser desk has a bottom tab bar; the floating Contribute link would sit under it. */
+@media (max-width: 767px) {
+  body:has(.desk-tabbar) .github-corner {
+    display: none;
+  }
 }
 
 @media print {

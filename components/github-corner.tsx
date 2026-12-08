@@ -16,7 +16,7 @@ export function GitHubCorner() {
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Contribute on GitHub"
-      className="no-print group fixed right-3 bottom-3 z-20 inline-flex items-center gap-1.5 rounded-full border border-line bg-white/90 px-2.5 py-1.5 text-xs font-medium text-muted shadow-sm backdrop-blur transition-colors duration-150 hover:border-brand-200 hover:text-brand-700 sm:right-4 sm:bottom-4"
+      className="github-corner no-print group fixed right-3 bottom-3 z-20 inline-flex items-center gap-1.5 rounded-full border border-line bg-white/90 px-2.5 py-1.5 text-xs font-medium text-muted shadow-sm backdrop-blur transition-colors duration-150 hover:border-brand-200 hover:text-brand-700 sm:right-4 sm:bottom-4"
     >
       <GitHubIcon />
       <span>Contribute</span>

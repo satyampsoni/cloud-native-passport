@@ -55,9 +55,18 @@ export function ScanDesk({ events: initialEvents, today, initialScan }: { events
     }
   }, [initialScan, lookup]);
 
+  // On a phone the result card is below the camera: bring it into view, then focus the Add button.
+  const resultBox = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (result) addButton.current?.focus();
-  }, [result]);
+    if (!result && !error) return;
+    if (window.matchMedia("(max-width: 1023px)").matches) resultBox.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (result) addButton.current?.focus({ preventScroll: true });
+  }, [result, error]);
+  const next = () => {
+    setResult(null);
+    setError(null);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   const already = Boolean(result && event && result.events.some((e) => e.id === event.id));
 
@@ -72,18 +81,13 @@ export function ScanDesk({ events: initialEvents, today, initialScan }: { events
     });
   };
 
-  const next = () => {
-    setResult(null);
-    setError(null);
-  };
-
   return (
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_420px]">
-      <div className="min-w-0">
+    <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_420px] lg:grid-rows-[auto_1fr] lg:gap-x-8 lg:gap-y-6">
+      <div className="min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="text-xl font-semibold tracking-tight">Scan passports</h1>
-            <p className="mt-1 text-sm text-muted">Point the camera at the QR code on a passport sticker.</p>
+            <p className="mt-1 hidden text-sm text-muted sm:block">Point the camera at the QR code on a passport sticker.</p>
           </div>
           {event && (
             <p className="text-sm text-muted">
@@ -114,8 +118,7 @@ export function ScanDesk({ events: initialEvents, today, initialScan }: { events
         </form>
       </div>
 
-      <aside className="space-y-6">
-        <div className="rounded-2xl border border-line p-4">
+      <div className="order-first rounded-2xl border border-line p-4 lg:order-none lg:col-start-2 lg:row-start-1">
           <EventPicker
             events={events}
             value={eventId}
@@ -126,9 +129,9 @@ export function ScanDesk({ events: initialEvents, today, initialScan }: { events
               chooseEvent(e.id);
             }}
           />
-        </div>
+      </div>
 
-        <div aria-live="polite">
+        <div aria-live="polite" ref={resultBox} className="scroll-mt-20 lg:col-start-2 lg:row-start-2">
           {looking && (
             <div className="flex h-48 items-center justify-center gap-2 rounded-2xl border border-line text-sm text-muted">
               <Spinner /> Looking up passport…
@@ -200,7 +203,6 @@ export function ScanDesk({ events: initialEvents, today, initialScan }: { events
             </div>
           )}
         </div>
-      </aside>
     </div>
   );
 }

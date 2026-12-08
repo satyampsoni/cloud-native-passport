@@ -39,7 +39,7 @@ async function Desk({ searchParams }: { searchParams: Promise<Search> }) {
     <>
       <section aria-label="Summary" className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-5">
         {tiles.map((t) => (
-          <div key={t.label} className="bg-white px-5 py-4 first:bg-brand-50/60">
+          <div key={t.label} className="bg-white px-4 py-3 first:col-span-2 first:bg-brand-50/60 sm:px-5 sm:py-4 sm:first:col-span-1">
             <div className="text-xs text-muted">{t.label}</div>
             <div className={`mt-1 text-2xl font-semibold tabular-nums tracking-tight ${t.tone === "accent" ? "text-accent" : ""}`}>
               {t.value.toLocaleString("en-IN")}
@@ -57,7 +57,7 @@ function DeskSkeleton() {
   return (
     <div className="animate-pulse">
       <div className="h-[86px] rounded-lg border border-line bg-paper" />
-      <div className="mt-8 h-9 w-80 rounded-md bg-paper" />
+      <div className="mt-8 h-9 w-full rounded-md bg-paper sm:w-80" />
       <div className="mt-4 h-96 rounded-lg border border-line bg-paper/60" />
     </div>
   );
