@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { BrandLockup, BrandMark } from "@/components/brand";
+import { BrandLockup } from "@/components/brand";
 import { RegisterForm } from "./register-form";
 import { GitHubIcon } from "@/components/github-corner";
 import { FEEDBACK_URL } from "@/lib/site";
@@ -8,17 +8,9 @@ export const metadata: Metadata = { title: "Get your passport" };
 
 export default function RegisterPage() {
   return (
-    <div className="app-shell flex flex-1 flex-col bg-white sm:bg-gradient-to-b sm:from-brand-50 sm:via-white sm:to-white">
-      {/* Phones: a slim app bar instead of the big header. */}
-      <div className="sticky top-0 z-30 flex h-14 items-center gap-2.5 border-b border-line bg-white/90 px-5 pt-[env(safe-area-inset-top)] backdrop-blur sm:hidden">
-        <BrandMark size={26} priority />
-        <span className="text-[15px] leading-tight font-semibold tracking-tight">
-          Community Passport
-          <span className="block text-[11px] font-medium text-brand-600">Cloud Native New Delhi</span>
-        </span>
-      </div>
-      <main className="mx-auto w-full max-w-md flex-1 px-5 pt-5 pb-[calc(env(safe-area-inset-bottom)+7rem)] sm:pt-12 sm:pb-24">
-        <header className="enter mb-7 hidden text-center sm:block">
+    <div className="app-shell flex flex-1 flex-col bg-gradient-to-b from-brand-50 via-white to-white">
+      <main className="mx-auto w-full max-w-md flex-1 px-5 pt-[calc(env(safe-area-inset-top)+2rem)] pb-[calc(env(safe-area-inset-bottom)+7rem)] sm:pt-12 sm:pb-24">
+        <header className="enter mb-7 text-center">
           <BrandLockup width={132} className="mx-auto h-auto" />
           <h1 className="mt-6 text-[26px] font-semibold tracking-tight">Get your Community Passport</h1>
           <p className="mx-auto mt-2 max-w-sm text-[15px] leading-relaxed text-muted">
