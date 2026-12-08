@@ -33,6 +33,7 @@ export function normaliseTemplate(input: unknown): StickerTemplate {
   const bg = rec(t.background);
   const photo = rec(t.photo);
   const mask = rec(t.codeMask);
+  const qr = rec(t.qr);
   const off = rec(t.printOffset);
   const fieldsIn = rec(t.fields);
 
@@ -84,6 +85,14 @@ export function normaliseTemplate(input: unknown): StickerTemplate {
       width: num(mask.width, 0, widthMm * 2, widthMm),
       height: num(mask.height, 0, heightMm * 2, 5),
       color: colour(mask.color, "#FFFFFF"),
+    },
+    qr: {
+      x: num(qr.x, -widthMm, widthMm, 56.2),
+      y: num(qr.y, -heightMm, heightMm, 11.6),
+      size: num(qr.size, 5, Math.min(widthMm, heightMm), 13.2),
+      background: bool(qr.background, true),
+      visible: bool(qr.visible, true),
+      variableMode: bool(qr.variableMode, true),
     },
     fields,
   };

@@ -2,6 +2,7 @@ import { splitIsoDate } from "@/lib/dates";
 import { decorativeCode } from "./code";
 import { FONT_STACKS } from "./fonts";
 import { fitText, PT_TO_MM } from "./measure";
+import { PASSPORT_NUMBER_RE, passportQrText, qrPath } from "./qr";
 import {
   TEXT_FIELD_KEYS,
   type PrintMode,
@@ -134,6 +135,24 @@ export function renderStickerSvg(template: StickerTemplate, data: StickerData, o
   const mask = template.codeMask;
   if (full && mask.enabled) {
     parts.push(`<rect x="${n(mask.x)}" y="${n(mask.y)}" width="${n(mask.width)}" height="${n(mask.height)}" fill="${escapeXml(mask.color)}"/>`);
+  }
+
+  const qr = template.qr;
+  if (qr.visible && (full || qr.variableMode)) {
+    const pad = (v: number) => n(v);
+    // White backing only matters when we print the artwork ourselves; printers don't print white.
+    if (qr.background && full) parts.push(`<rect x="${pad(qr.x)}" y="${pad(qr.y)}" width="${pad(qr.size)}" height="${pad(qr.size)}" fill="#FFFFFF"/>`);
+    if (PASSPORT_NUMBER_RE.test(data.passportNumber)) {
+      const { d } = qrPath(passportQrText(data.passportNumber), qr.size);
+      parts.push(`<path transform="translate(${pad(qr.x)} ${pad(qr.y)})" d="${d}" fill="#0B1F3A" shape-rendering="crispEdges"/>`);
+    } else {
+      // No number yet (registration preview): a neutral placeholder of the same size.
+      const m = qr.size * 0.12;
+      parts.push(
+        `<rect x="${pad(qr.x + m)}" y="${pad(qr.y + m)}" width="${pad(qr.size - 2 * m)}" height="${pad(qr.size - 2 * m)}" fill="none" stroke="#B8C4D6" stroke-width="0.25" stroke-dasharray="0.8 0.6"/>`,
+        `<text x="${pad(qr.x + qr.size / 2)}" y="${pad(qr.y + qr.size / 2 + 0.9)}" text-anchor="middle" font-family="${escapeXml(FONT_STACKS.sans)}" font-size="2.4" font-weight="600" fill="#8A99AE">QR</text>`,
+      );
+    }
   }
 
   for (const key of TEXT_FIELD_KEYS) {

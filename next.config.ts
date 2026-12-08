@@ -19,6 +19,13 @@ const nextConfig: NextConfig = {
       bodySizeLimit: "4.5mb",
     },
   },
+  async redirects() {
+    // Passport QR codes encode HTTPS://HOST/P/DELK8S000123 (upper case keeps the code small).
+    return [
+      { source: "/P/:number", destination: "/admin/scan?p=:number", permanent: false },
+      { source: "/p/:number", destination: "/admin/scan?p=:number", permanent: false },
+    ];
+  },
   async headers() {
     return [
       {
@@ -30,7 +37,8 @@ const nextConfig: NextConfig = {
           { key: "X-Robots-Tag", value: "noindex, nofollow" },
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+          // Camera for the organiser QR scanner (same origin only).
+          { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=()" },
         ],
       },
     ];

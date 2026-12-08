@@ -17,7 +17,7 @@ import {
   type TextFieldKey,
 } from "@/lib/sticker/types";
 
-type Selection = TextFieldKey | "photo" | "codeMask";
+type Selection = TextFieldKey | "photo" | "codeMask" | "qr";
 type Box = { x: number; y: number; w: number; h: number };
 
 const round = (v: number) => Math.round(v * 100) / 100;
@@ -63,12 +63,13 @@ export function TemplateEditor({ initial, defaults }: { initial: StoredTemplate;
   );
 
   const position = (sel: Selection) =>
-    sel === "photo" ? { x: t.photo.x, y: t.photo.y } : sel === "codeMask" ? { x: t.codeMask.x, y: t.codeMask.y } : { x: t.fields[sel].x, y: t.fields[sel].y };
+    sel === "photo" ? { x: t.photo.x, y: t.photo.y } : sel === "qr" ? { x: t.qr.x, y: t.qr.y } : sel === "codeMask" ? { x: t.codeMask.x, y: t.codeMask.y } : { x: t.fields[sel].x, y: t.fields[sel].y };
 
   const move = useCallback((sel: Selection, x: number, y: number) => {
     setT((prev) => {
       const next = structuredClone(prev);
       if (sel === "photo") Object.assign(next.photo, { x: round(x), y: round(y) });
+      else if (sel === "qr") Object.assign(next.qr, { x: round(x), y: round(y) });
       else if (sel === "codeMask") Object.assign(next.codeMask, { x: round(x), y: round(y) });
       else Object.assign(next.fields[sel], { x: round(x), y: round(y) });
       return next;
@@ -136,6 +137,7 @@ export function TemplateEditor({ initial, defaults }: { initial: StoredTemplate;
 
   const boxes: { sel: Selection; label: string; box: Box; hidden: boolean }[] = [
     { sel: "photo", label: "Photo", box: { x: t.photo.x, y: t.photo.y, w: t.photo.width, h: t.photo.height }, hidden: !t.photo.visible },
+    { sel: "qr", label: "QR code", box: { x: t.qr.x, y: t.qr.y, w: t.qr.size, h: t.qr.size }, hidden: !t.qr.visible || (mode === "variable" && !t.qr.variableMode) },
     ...(mode === "full" && t.codeMask.enabled
       ? [{ sel: "codeMask" as const, label: "Code mask", box: { x: t.codeMask.x, y: t.codeMask.y, w: t.codeMask.width, h: t.codeMask.height }, hidden: false }]
       : []),
@@ -261,13 +263,13 @@ export function TemplateEditor({ initial, defaults }: { initial: StoredTemplate;
           <div>
             <h2 className="mb-2 text-sm font-semibold">Fields</h2>
             <div className="flex flex-wrap gap-1.5">
-              {(["photo", ...TEXT_FIELD_KEYS, "codeMask"] as Selection[]).map((s) => (
+              {(["photo", "qr", ...TEXT_FIELD_KEYS, "codeMask"] as Selection[]).map((s) => (
                 <button
                   key={s}
                   onClick={() => setSelected(s)}
                   className={`rounded-md border px-2 py-1 text-xs font-medium ${selected === s ? "border-brand-600 bg-brand-600 text-white" : "border-line text-muted hover:text-navy"}`}
                 >
-                  {s === "photo" ? "Photo" : s === "codeMask" ? "Code mask" : t.fields[s].label}
+                  {s === "photo" ? "Photo" : s === "qr" ? "QR code" : s === "codeMask" ? "Code mask" : t.fields[s].label}
                 </button>
               ))}
             </div>
@@ -281,6 +283,19 @@ export function TemplateEditor({ initial, defaults }: { initial: StoredTemplate;
                 <Num label="Height (mm)" value={t.photo.height} min={1} onChange={(v) => setT({ ...t, photo: { ...t.photo, height: v } })} />
                 <Check label="Visible" checked={t.photo.visible} onChange={(v) => setT({ ...t, photo: { ...t.photo, visible: v } })} />
                 <Check label="Print in variable mode" checked={t.photo.variableMode} onChange={(v) => setT({ ...t, photo: { ...t.photo, variableMode: v } })} />
+              </div>
+            ) : selected === "qr" ? (
+              <div className="grid grid-cols-2 gap-3">
+                <p className="col-span-2 text-xs leading-relaxed text-muted">
+                  Links to the organiser scan page. Keep it at least 12 mm wide so phones read it easily.
+                </p>
+                <Num label="X (mm)" value={t.qr.x} onChange={(v) => setT({ ...t, qr: { ...t.qr, x: v } })} />
+                <Num label="Y (mm)" value={t.qr.y} onChange={(v) => setT({ ...t, qr: { ...t.qr, y: v } })} />
+                <Num label="Size (mm)" value={t.qr.size} min={5} onChange={(v) => setT({ ...t, qr: { ...t.qr, size: v } })} />
+                <div />
+                <Check label="White background" checked={t.qr.background} onChange={(v) => setT({ ...t, qr: { ...t.qr, background: v } })} />
+                <Check label="Visible" checked={t.qr.visible} onChange={(v) => setT({ ...t, qr: { ...t.qr, visible: v } })} />
+                <Check label="Print in variable mode" checked={t.qr.variableMode} onChange={(v) => setT({ ...t, qr: { ...t.qr, variableMode: v } })} />
               </div>
             ) : selected === "codeMask" ? (
               <div className="grid grid-cols-2 gap-3">

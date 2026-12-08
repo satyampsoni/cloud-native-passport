@@ -53,6 +53,18 @@ export interface PhotoConfig {
   variableMode: boolean;
 }
 
+/** QR code linking to the attendee's passport (scanned by organisers at events). */
+export interface QrConfig {
+  x: number;
+  y: number;
+  /** Side of the square, quiet zone included, in mm. */
+  size: number;
+  /** Paint a white square behind the code (covers artwork such as the seal). */
+  background: boolean;
+  visible: boolean;
+  variableMode: boolean;
+}
+
 /** A solid rectangle painted over the template's placeholder chevrons before the code lines (full mode only). */
 export interface CodeMaskConfig {
   enabled: boolean;
@@ -72,6 +84,7 @@ export interface StickerTemplate {
   printOffset: { xMm: number; yMm: number };
   photo: PhotoConfig;
   codeMask: CodeMaskConfig;
+  qr: QrConfig;
   fields: Record<TextFieldKey, TextFieldConfig>;
 }
 
