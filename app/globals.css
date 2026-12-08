@@ -154,6 +154,49 @@ dialog::backdrop {
   @apply inline-flex items-center rounded px-1.5 py-0.5 text-[11px] font-medium tracking-wide uppercase;
 }
 
+/* App-like touch: no grey tap flash, no double-tap zoom delay. */
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+a,
+button,
+label,
+input,
+select,
+textarea {
+  touch-action: manipulation;
+}
+
+/* Registration steps slide in like app screens. */
+@keyframes step-in {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.step-in {
+  animation: step-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .step-in {
+    animation: none;
+  }
+}
+
+@media (max-width: 639px) {
+  body:has(.app-shell) .github-corner {
+    display: none;
+  }
+  /* Keep the page from bouncing the app bar away. */
+  body:has(.app-shell) {
+    overscroll-behavior-y: none;
+  }
+}
+
 /* On phones the organiser desk has a bottom tab bar; the floating Contribute link would sit under it. */
 @media (max-width: 767px) {
   body:has(.desk-tabbar) .github-corner {

@@ -22,6 +22,7 @@ export const metadata: Metadata = {
   title: { default: "Cloud Native Passport · New Delhi", template: "%s · Cloud Native Passport" },
   description: "Community Passports for the Cloud Native New Delhi community.",
   robots: { index: false, follow: false },
+  appleWebApp: { capable: true, title: "Passport", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {

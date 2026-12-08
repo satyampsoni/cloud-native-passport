@@ -1,4 +1,5 @@
 "use client";
+import { createPortal } from "react-dom";
 import { startTransition, useActionState, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Spinner } from "@/components/spinner";
 import { registerAction, type RegisterState } from "./actions";
@@ -131,7 +132,19 @@ function writeDraft(v: RegistrationInput | null) {
 const STEPS = ["Details", "Preview", "Done"] as const;
 function Steps({ current }: { current: 0 | 1 | 2 }) {
   return (
-    <ol className="mb-6 flex items-center gap-2 text-xs font-medium" aria-label="Registration progress">
+    <>
+    <div className="mb-5 sm:hidden" aria-hidden>
+      <div className="flex items-baseline justify-between text-xs font-medium">
+        <span className="text-brand-700">Step {current + 1} of 3</span>
+        <span className="text-muted">{STEPS[current]}</span>
+      </div>
+      <div className="mt-2 grid grid-cols-3 gap-1.5">
+        {STEPS.map((s, i) => (
+          <span key={s} className={`h-1 rounded-full transition-colors duration-300 ${i <= current ? "bg-brand-600" : "bg-line"}`} />
+        ))}
+      </div>
+    </div>
+    <ol className="mb-6 hidden items-center gap-2 text-xs font-medium sm:flex" aria-label="Registration progress">
       {STEPS.map((label, i) => (
         <li key={label} className="flex flex-1 items-center gap-2" aria-current={i === current ? "step" : undefined}>
           <span
@@ -148,6 +161,106 @@ function Steps({ current }: { current: 0 | 1 | 2 }) {
         </li>
       ))}
     </ol>
+    </>
+  );
+}
+
+const PHONE = "(max-width: 639px)";
+const subscribePhone = (cb: () => void) => {
+  const m = window.matchMedia(PHONE);
+  m.addEventListener("change", cb);
+  return () => m.removeEventListener("change", cb);
+};
+
+/**
+ * The step's main buttons: pinned above the home bar on phones, inline on larger screens.
+ * On phones it is portalled to <body>, because the animated step around it would otherwise
+ * become the containing block and the bar would float mid-page.
+ */
+function ActionBar({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+  const phone = useSyncExternalStore(subscribePhone, () => window.matchMedia(PHONE).matches, () => false);
+  const bar = (
+    <div
+      className={`action-bar mt-6 max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-30 max-sm:mt-0 max-sm:border-t max-sm:border-line max-sm:bg-white/95 max-sm:px-5 max-sm:pt-3 max-sm:pb-[calc(env(safe-area-inset-bottom)+0.75rem)] max-sm:backdrop-blur ${className}`}
+    >
+      {children}
+    </div>
+  );
+  return phone ? createPortal(bar, document.body) : bar;
+}
+
+/** The attendee's own passport, kept on this device so reopening the page shows it again. */
+const MINE_KEY = "passport.mine";
+type Mine = { passportNumber: string; givenName: string; surname: string };
+function readMine(): Mine | null {
+  try {
+    const m = JSON.parse(localStorage.getItem(MINE_KEY) ?? "null");
+    if (m && typeof m.passportNumber === "string" && /^DELK8S\d{6}$/.test(m.passportNumber))
+      return { passportNumber: m.passportNumber, givenName: String(m.givenName ?? ""), surname: String(m.surname ?? "") };
+  } catch {}
+  return null;
+}
+function writeMine(m: Mine | null) {
+  try {
+    if (m) localStorage.setItem(MINE_KEY, JSON.stringify(m));
+    else localStorage.removeItem(MINE_KEY);
+  } catch {}
+}
+
+function Done({
+  passportNumber,
+  givenName,
+  surname,
+  photoUrl,
+  photoFailed,
+  onReset,
+  returning,
+}: Mine & { photoUrl: string | null; photoFailed: boolean; onReset: () => void; returning?: boolean }) {
+  const [copied, setCopied] = useState(false);
+  const top = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+    if (!returning) navigator.vibrate?.(30);
+  }, [returning]);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(passportNumber);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {}
+  };
+  return (
+    <div ref={top} role="status">
+      <Steps current={2} />
+      <div className="enter text-center">
+        <span className="pop mx-auto flex size-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 ring-8 ring-emerald-50/60">
+          <svg viewBox="0 0 24 24" className="size-7" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path className="draw" d="M5 12.5l4.5 4.5L19 7.5" />
+          </svg>
+        </span>
+        <p className="mt-4 text-xl font-semibold">{returning ? `Your passport, ${givenName}` : <>You&apos;re registered, {givenName}!</>}</p>
+        <p className="mt-1 text-sm text-muted">Show this screen at the passport desk to collect your sticker.</p>
+      </div>
+      <div className="enter enter-1 mt-6 rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 text-center">
+        <p className="text-xs font-medium tracking-wide text-brand-700 uppercase">Your passport number</p>
+        <p className="mt-1 font-mono text-2xl font-semibold tracking-[0.12em] text-navy">{passportNumber}</p>
+        <button type="button" onClick={copy} className="btn-ghost btn-sm mt-1 text-brand-700">
+          {copied ? "Copied" : "Copy number"}
+        </button>
+      </div>
+      <div className="enter enter-2 mt-6">
+        <PassportPreview
+          values={{ givenName, surname, email: "", organisation: "" }}
+          photoUrl={photoUrl}
+          passportNumber={passportNumber}
+          caption="Your sticker is printed when the desk issues your passport"
+        />
+      </div>
+      {photoFailed && <p className="mt-4 text-center text-sm text-accent">Your photo couldn&apos;t be saved. The desk can add it for you.</p>}
+      <button type="button" className="btn-secondary mt-6 h-12 w-full" onClick={onReset}>
+        Register another person
+      </button>
+    </div>
   );
 }
 
@@ -155,8 +268,26 @@ const noop = () => () => {};
 
 export function RegisterForm() {
   const [round, setRound] = useState(0);
+  const [dismissed, setDismissed] = useState(false);
   // Remount once after hydration so the saved draft can be restored without a hydration mismatch.
   const hydrated = useSyncExternalStore(noop, () => true, () => false);
+  const mine = useSyncExternalStore(noop, () => localStorage.getItem(MINE_KEY), () => null);
+  const saved = hydrated && !dismissed && mine ? readMine() : null;
+  if (saved)
+    return (
+      <Done
+        {...saved}
+        photoUrl={null}
+        photoFailed={false}
+        returning
+        onReset={() => {
+          writeMine(null);
+          writeDraft(null);
+          setDismissed(true);
+          setRound((r) => r + 1);
+        }}
+      />
+    );
   return (
     <RegisterFlow
       key={`${round}-${hydrated}`}
@@ -164,6 +295,8 @@ export function RegisterForm() {
       initial={hydrated && round === 0 ? readDraft() : empty}
       onReset={() => {
         writeDraft(null);
+        writeMine(null);
+        setDismissed(true);
         setRound((r) => r + 1);
       }}
     />
@@ -174,7 +307,6 @@ function RegisterFlow({ initial, onReset, persist }: { initial: RegistrationInpu
   const [state, formAction, pending] = useActionState<RegisterState, FormData>(registerAction, { status: "idle" });
   const [step, setStep] = useState<"edit" | "review">("edit");
   const [values, setValues] = useState<RegistrationInput>(initial);
-  const [copied, setCopied] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [photo, setPhoto] = useState<{ blob: Blob; url: string } | null>(null);
   const [photoBusy, setPhotoBusy] = useState(false);
@@ -185,16 +317,17 @@ function RegisterFlow({ initial, onReset, persist }: { initial: RegistrationInpu
 
   useEffect(() => {
     if (!persist) return; // the pre-hydration render must not overwrite the saved draft
+    if (state.status === "created") writeMine({ passportNumber: state.passportNumber, givenName: values.givenName, surname: values.surname });
     if (state.status === "created" || state.status === "duplicate") writeDraft(null);
     else writeDraft(values);
-  }, [values, state.status, persist]);
+  }, [values, state, persist]);
 
   useEffect(() => {
     if (state.status === "error") {
       setErrors(state.errors);
       setStep("edit");
     }
-    topRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }, [state]);
 
   const set = (k: keyof RegistrationInput) => (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -209,42 +342,15 @@ function RegisterFlow({ initial, onReset, persist }: { initial: RegistrationInpu
   };
 
   if (state.status === "created") {
-    const copy = async () => {
-      try {
-        await navigator.clipboard.writeText(state.passportNumber);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 1800);
-      } catch {}
-    };
     return (
-      <div ref={topRef} role="status">
-        <Steps current={2} />
-        <div className="enter text-center">
-          <span className="pop mx-auto flex size-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 ring-8 ring-emerald-50/60">
-            <svg viewBox="0 0 24 24" className="size-7" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-              <path className="draw" d="M5 12.5l4.5 4.5L19 7.5" />
-            </svg>
-          </span>
-          <p className="mt-4 text-xl font-semibold">You&apos;re registered, {values.givenName || state.name}!</p>
-          <p className="mt-1 text-sm text-muted">Show this screen at the passport desk to collect your sticker.</p>
-        </div>
-        <div className="enter enter-1 mt-6 rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 text-center">
-          <p className="text-xs font-medium tracking-wide text-brand-700 uppercase">Your passport number</p>
-          <p className="mt-1 font-mono text-2xl font-semibold tracking-[0.12em] text-navy">{state.passportNumber}</p>
-          <button type="button" onClick={copy} className="btn-ghost btn-sm mt-1 text-brand-700">
-            {copied ? "Copied" : "Copy number"}
-          </button>
-        </div>
-        <div className="enter enter-2 mt-6">
-          <PassportPreview values={values} photoUrl={photo?.url ?? null} passportNumber={state.passportNumber} caption="Your sticker is printed when the desk issues your passport" />
-        </div>
-        {!state.photoSaved && photo && (
-          <p className="mt-4 text-center text-sm text-accent">Your photo couldn&apos;t be saved. The desk can add it for you.</p>
-        )}
-        <button type="button" className="btn-secondary mt-6 h-11 w-full" onClick={onReset}>
-          Register another person
-        </button>
-      </div>
+      <Done
+        passportNumber={state.passportNumber}
+        givenName={values.givenName || state.name}
+        surname={values.surname}
+        photoUrl={photo?.url ?? null}
+        photoFailed={!state.photoSaved && Boolean(photo)}
+        onReset={onReset}
+      />
     );
   }
 
@@ -270,7 +376,8 @@ function RegisterFlow({ initial, onReset, persist }: { initial: RegistrationInpu
     setErrors(errs);
     if (Object.keys(errs).length === 0) {
       setStep("review");
-      topRef.current?.scrollIntoView({ block: "start" });
+      window.scrollTo({ top: 0 });
+      (document.activeElement as HTMLElement | null)?.blur(); // close the keyboard
     }
   };
 
@@ -308,7 +415,7 @@ function RegisterFlow({ initial, onReset, persist }: { initial: RegistrationInpu
       ["Company or university", values.organisation || "—"],
     ];
     return (
-      <div ref={topRef} className="enter">
+      <div ref={topRef} className="step-in">
         <Steps current={1} />
         <h2 className="text-base font-semibold">Your passport</h2>
         <p className="mt-1 mb-4 text-sm text-muted">This is how your sticker will look. Names are printed exactly as written.</p>
@@ -328,8 +435,8 @@ function RegisterFlow({ initial, onReset, persist }: { initial: RegistrationInpu
           </dl>
         </div>
         {state.status === "error" && state.errors.form && <p className="error-text mt-3 text-sm">{state.errors.form}</p>}
-        <div className="mt-6 grid grid-cols-[auto_1fr] gap-3">
-          <button type="button" className="btn-secondary h-12 px-5" disabled={pending} onClick={() => setStep("edit")}>
+        <ActionBar className="grid grid-cols-[auto_1fr] gap-3">
+          <button type="button" className="btn-secondary h-12 px-5" disabled={pending} onClick={() => { setStep("edit"); window.scrollTo({ top: 0 }); }}>
             Edit
           </button>
           <button type="button" className="btn-primary h-12 text-[15px]" disabled={pending} onClick={onSubmit}>
@@ -341,13 +448,33 @@ function RegisterFlow({ initial, onReset, persist }: { initial: RegistrationInpu
               "Register passport"
             )}
           </button>
-        </div>
+        </ActionBar>
       </div>
     );
   }
 
   return (
-    <form method="post" onSubmit={onReview} noValidate className="enter space-y-5">
+    <form
+      id="register-details"
+      method="post"
+      onSubmit={onReview}
+      noValidate
+      className="step-in space-y-5"
+      onKeyDown={(e) => {
+        // The keyboard's "Next" key moves to the next field instead of submitting early.
+        const el = e.target as HTMLElement;
+        if (e.key !== "Enter" || el.tagName !== "INPUT" || (el as HTMLInputElement).type === "file") return;
+        const fields = [...e.currentTarget.querySelectorAll<HTMLInputElement>("input.input")];
+        const i = fields.indexOf(el as HTMLInputElement);
+        if (i >= 0 && i < fields.length - 1) {
+          e.preventDefault();
+          fields[i + 1].focus();
+        } else if (i === fields.length - 1) {
+          e.preventDefault();
+          el.blur();
+        }
+      }}
+    >
       <div ref={topRef} />
       <Steps current={0} />
       {errors.form && <p className="rounded-md bg-accent-soft px-3 py-2 text-sm text-accent">{errors.form}</p>}
@@ -393,9 +520,11 @@ function RegisterFlow({ initial, onReset, persist }: { initial: RegistrationInpu
         {errors.photo && <p className="error-text" role="alert">{errors.photo}</p>}
       </div>
 
-      <button type="submit" className="btn-primary h-12 w-full text-[15px]" disabled={photoBusy}>
-        Review details
-      </button>
+      <ActionBar>
+        <button type="submit" form="register-details" className="btn-primary h-12 w-full text-[15px]" disabled={photoBusy}>
+          Review details
+        </button>
+      </ActionBar>
     </form>
   );
 }
