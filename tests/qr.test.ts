@@ -33,11 +33,10 @@ describe("passport QR code", () => {
     expect(jsQR(px, size, size)?.data).toBe(text);
   });
 
-  it("appears on the sticker in both print modes, with a placeholder before a number exists", () => {
+  it("appears on the sticker in both print modes, and as a sample before a number exists", () => {
     const data = SAMPLE_STICKERS.standard.data;
     for (const mode of ["full", "variable"] as const) expect(renderStickerSvg(DEFAULT_TEMPLATE, data, { mode })).toContain('shape-rendering="crispEdges"');
     const preview = renderStickerSvg(DEFAULT_TEMPLATE, { ...data, passportNumber: "DELK8S······" }, { mode: "full" });
-    expect(preview).not.toContain("crispEdges");
-    expect(preview).toContain(">QR</text>");
+    expect(preview).toContain('shape-rendering="crispEdges"');
   });
 });

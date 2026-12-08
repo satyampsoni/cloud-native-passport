@@ -287,7 +287,7 @@ export function TemplateEditor({ initial, defaults }: { initial: StoredTemplate;
             ) : selected === "qr" ? (
               <div className="grid grid-cols-2 gap-3">
                 <p className="col-span-2 text-xs leading-relaxed text-muted">
-                  Links to the organiser scan page. Keep it at least 12 mm wide so phones read it easily.
+                  Links to the organiser scan page. Keep it at least 10 mm wide so phones read it easily.
                 </p>
                 <Num label="X (mm)" value={t.qr.x} onChange={(v) => setT({ ...t, qr: { ...t.qr, x: v } })} />
                 <Num label="Y (mm)" value={t.qr.y} onChange={(v) => setT({ ...t, qr: { ...t.qr, y: v } })} />

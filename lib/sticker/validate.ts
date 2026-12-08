@@ -87,9 +87,9 @@ export function normaliseTemplate(input: unknown): StickerTemplate {
       color: colour(mask.color, "#FFFFFF"),
     },
     qr: {
-      x: num(qr.x, -widthMm, widthMm, 56.2),
-      y: num(qr.y, -heightMm, heightMm, 11.6),
-      size: num(qr.size, 5, Math.min(widthMm, heightMm), 13.2),
+      x: num(qr.x, -widthMm, widthMm, 57.4),
+      y: num(qr.y, -heightMm, heightMm, 12.9),
+      size: num(qr.size, 5, Math.min(widthMm, heightMm), 11),
       background: bool(qr.background, true),
       visible: bool(qr.visible, true),
       variableMode: bool(qr.variableMode, true),
