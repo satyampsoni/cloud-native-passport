@@ -77,6 +77,12 @@ body {
 .enter-3 { animation-delay: 120ms; }
 .toast { animation: toast 0.32s var(--ease-out-smooth) both; }
 
+@keyframes pop-in { 0% { opacity: 0; transform: scale(0.6); } 60% { opacity: 1; transform: scale(1.08); } 100% { transform: scale(1); } }
+.pop { animation: pop-in 0.5s var(--ease-out-smooth) both; }
+@keyframes draw { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
+.draw { stroke-dasharray: 24; animation: draw 0.45s 0.25s ease-out both; }
+.error-text { animation: fade 0.2s ease both; }
+
 dialog[open] { animation: pop 0.22s var(--ease-out-smooth) both; }
 dialog[open]::backdrop { animation: fade 0.22s ease both; }
 dialog::backdrop {

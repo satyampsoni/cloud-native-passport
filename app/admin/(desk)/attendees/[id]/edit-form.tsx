@@ -3,6 +3,7 @@ import { useActionState, useState } from "react";
 import { updateAttendeeAction, type EditState } from "@/app/admin/actions";
 import type { RegistrationInput } from "@/lib/validation";
 import { LIMITS } from "@/lib/validation";
+import { useToast } from "@/components/toast";
 
 export function EditAttendeeForm({
   attendeeId,
@@ -14,9 +15,13 @@ export function EditAttendeeForm({
   hasPhoto: boolean;
 }) {
   const [photoAction, setPhotoAction] = useState<"keep" | "replace" | "remove">("keep");
+  const toast = useToast();
   const [state, action, pending] = useActionState<EditState, FormData>(async (prev, form) => {
     const result = await updateAttendeeAction(attendeeId, prev, form);
-    if (result.ok) setPhotoAction("keep");
+    if (result.ok) {
+      setPhotoAction("keep");
+      toast("Changes saved");
+    }
     return result;
   }, {});
   const saved = Boolean(state.ok) && !pending;

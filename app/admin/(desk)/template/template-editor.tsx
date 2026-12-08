@@ -3,6 +3,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { saveTemplateAction, uploadBackgroundAction } from "@/app/admin/actions";
 import { usePrinter } from "@/components/print/printer-provider";
+import { useToast } from "@/components/toast";
 import { PrintModeToggle } from "@/components/print/use-print-mode";
 import { PT_TO_MM } from "@/lib/sticker/measure";
 import { renderStickerSvg, SAMPLE_STICKERS } from "@/lib/sticker/render";
@@ -31,6 +32,7 @@ function fieldBox(f: TextFieldConfig): Box {
 export function TemplateEditor({ initial, defaults }: { initial: StoredTemplate; defaults: StickerTemplate }) {
   const router = useRouter();
   const printer = usePrinter();
+  const toast = useToast();
   const [saved, setSaved] = useState<StoredTemplate>(initial);
   const [t, setT] = useState<StickerTemplate>(() => normaliseTemplate(initial));
   const [selected, setSelected] = useState<Selection>("surname");
@@ -114,6 +116,7 @@ export function TemplateEditor({ initial, defaults }: { initial: StoredTemplate;
       setSaved(res.template);
       setT(normaliseTemplate(res.template));
       setStatus({ kind: "ok", text: `Saved as version ${res.template.version}.` });
+      toast(`Template saved (version ${res.template.version})`);
       router.refresh();
     } else setStatus({ kind: "error", text: res.error });
   };

@@ -5,6 +5,7 @@ import { BrandMark } from "@/components/brand";
 import { PageTransition } from "@/components/page-transition";
 import { LiveUpdates } from "@/components/live-updates";
 import { PrinterProvider } from "@/components/print/printer-provider";
+import { ToastProvider } from "@/components/toast";
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "@/lib/env";
 import { signOutAction } from "../actions";
 import { lookupAdmin } from "@/lib/data";
@@ -29,6 +30,7 @@ async function SessionStatus() {
 
 export default function DeskLayout({ children }: LayoutProps<"/admin">) {
   return (
+    <ToastProvider>
     <PrinterProvider>
       <div className="flex min-h-full flex-1 flex-col bg-white">
         <div className="no-print h-1 bg-brand-500" aria-hidden />
@@ -61,5 +63,6 @@ export default function DeskLayout({ children }: LayoutProps<"/admin">) {
         </main>
       </div>
     </PrinterProvider>
+    </ToastProvider>
   );
 }

@@ -5,6 +5,7 @@ import { issuePassportsAction } from "@/app/admin/actions";
 import { usePrinter } from "@/components/print/printer-provider";
 import { PrintModeToggle, usePrintMode } from "@/components/print/use-print-mode";
 import { StickerView } from "@/components/sticker-view";
+import { useToast } from "@/components/toast";
 import type { PassportStatus } from "@/lib/data/types";
 import type { StickerData, StoredTemplate } from "@/lib/sticker/types";
 
@@ -24,6 +25,7 @@ export function StickerPanel({
   printedCount: number;
 }) {
   const router = useRouter();
+  const toast = useToast();
   const printer = usePrinter();
   const [mode, setMode] = usePrintMode();
   const [issuing, startIssue] = useTransition();
@@ -53,7 +55,7 @@ export function StickerPanel({
           <button
             className="btn-primary"
             disabled={issuing}
-            onClick={() => startIssue(async () => { await issuePassportsAction([passportId]); router.refresh(); })}
+            onClick={() => startIssue(async () => { await issuePassportsAction([passportId]); toast("Passport issued"); router.refresh(); })}
           >
             {issuing ? "Issuing…" : "Issue passport"}
           </button>

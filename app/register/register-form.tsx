@@ -1,5 +1,6 @@
 "use client";
-import { startTransition, useActionState, useEffect, useRef, useState } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Spinner } from "@/components/spinner";
 import { registerAction, type RegisterState } from "./actions";
 import { LIMITS, validateRegistration, type FieldErrors, type RegistrationInput } from "@/lib/validation";
 import { StickerView } from "@/components/sticker-view";
@@ -19,7 +20,17 @@ function loadTemplate(): Promise<StickerTemplate | null> {
   return templateRequest;
 }
 
-function PassportPreview({ values, photoUrl }: { values: RegistrationInput; photoUrl: string | null }) {
+function PassportPreview({
+  values,
+  photoUrl,
+  passportNumber,
+  caption = "Preview · your passport number is assigned when you register",
+}: {
+  values: RegistrationInput;
+  photoUrl: string | null;
+  passportNumber?: string;
+  caption?: string | null;
+}) {
   const [template, setTemplate] = useState<StickerTemplate | null | undefined>(undefined);
   useEffect(() => {
     let live = true;
@@ -32,7 +43,7 @@ function PassportPreview({ values, photoUrl }: { values: RegistrationInput; phot
   const data: StickerData = {
     type: "P",
     // The real number is assigned when the registration is saved.
-    passportNumber: "DELK8S······",
+    passportNumber: passportNumber ?? "DELK8S······",
     placeOfIssue: "New Delhi",
     surname: values.surname,
     givenName: values.givenName,
@@ -48,9 +59,7 @@ function PassportPreview({ values, photoUrl }: { values: RegistrationInput; phot
           <div className="aspect-[75/45] w-full animate-pulse bg-brand-50" aria-label="Loading preview" />
         )}
       </div>
-      <figcaption className="mt-2 text-center text-xs leading-relaxed text-muted">
-        Preview · your passport number is assigned when you register
-      </figcaption>
+      {caption && <figcaption className="mt-2 text-center text-xs leading-relaxed text-muted">{caption}</figcaption>}
     </figure>
   );
 }
@@ -103,10 +112,69 @@ async function preparePhoto(file: File): Promise<Blob> {
 
 const empty: RegistrationInput = { givenName: "", surname: "", email: "", organisation: "" };
 
+// What the attendee typed survives a reload or an accidental back-swipe (this tab only; photos are not kept).
+const DRAFT_KEY = "passport.registerDraft";
+function readDraft(): RegistrationInput {
+  try {
+    const d = JSON.parse(sessionStorage.getItem(DRAFT_KEY) ?? "null");
+    if (d && typeof d === "object") return { ...empty, ...Object.fromEntries(Object.entries(d).filter(([k, v]) => k in empty && typeof v === "string")) };
+  } catch {}
+  return empty;
+}
+function writeDraft(v: RegistrationInput | null) {
+  try {
+    if (v && Object.values(v).some((x) => x.trim())) sessionStorage.setItem(DRAFT_KEY, JSON.stringify(v));
+    else sessionStorage.removeItem(DRAFT_KEY);
+  } catch {}
+}
+
+const STEPS = ["Details", "Preview", "Done"] as const;
+function Steps({ current }: { current: 0 | 1 | 2 }) {
+  return (
+    <ol className="mb-6 flex items-center gap-2 text-xs font-medium" aria-label="Registration progress">
+      {STEPS.map((label, i) => (
+        <li key={label} className="flex flex-1 items-center gap-2" aria-current={i === current ? "step" : undefined}>
+          <span
+            className={`flex size-6 shrink-0 items-center justify-center rounded-full text-[11px] transition-colors duration-300 ${
+              i < current ? "bg-brand-600 text-white" : i === current ? "bg-brand-600 text-white ring-4 ring-brand-100" : "bg-paper text-muted ring-1 ring-line"
+            }`}
+          >
+            {i < current ? "✓" : i + 1}
+          </span>
+          <span className={i <= current ? "text-navy" : "text-muted"}>{label}</span>
+          {i < STEPS.length - 1 && (
+            <span className={`h-px flex-1 transition-colors duration-300 ${i < current ? "bg-brand-500" : "bg-line"}`} aria-hidden />
+          )}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+const noop = () => () => {};
+
 export function RegisterForm() {
+  const [round, setRound] = useState(0);
+  // Remount once after hydration so the saved draft can be restored without a hydration mismatch.
+  const hydrated = useSyncExternalStore(noop, () => true, () => false);
+  return (
+    <RegisterFlow
+      key={`${round}-${hydrated}`}
+      persist={hydrated}
+      initial={hydrated && round === 0 ? readDraft() : empty}
+      onReset={() => {
+        writeDraft(null);
+        setRound((r) => r + 1);
+      }}
+    />
+  );
+}
+
+function RegisterFlow({ initial, onReset, persist }: { initial: RegistrationInput; onReset: () => void; persist: boolean }) {
   const [state, formAction, pending] = useActionState<RegisterState, FormData>(registerAction, { status: "idle" });
   const [step, setStep] = useState<"edit" | "review">("edit");
-  const [values, setValues] = useState<RegistrationInput>(empty);
+  const [values, setValues] = useState<RegistrationInput>(initial);
+  const [copied, setCopied] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [photo, setPhoto] = useState<{ blob: Blob; url: string } | null>(null);
   const [photoBusy, setPhotoBusy] = useState(false);
@@ -114,6 +182,12 @@ export function RegisterForm() {
     void loadTemplate();
   }, []);
   const topRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!persist) return; // the pre-hydration render must not overwrite the saved draft
+    if (state.status === "created" || state.status === "duplicate") writeDraft(null);
+    else writeDraft(values);
+  }, [values, state.status, persist]);
 
   useEffect(() => {
     if (state.status === "error") {
@@ -127,28 +201,49 @@ export function RegisterForm() {
     setValues((v) => ({ ...v, [k]: e.target.value }));
     if (errors[k]) setErrors((er) => ({ ...er, [k]: undefined }));
   };
+  // Check a field as soon as the attendee leaves it (only once something is typed).
+  const check = (k: keyof RegistrationInput) => () => {
+    if (!values[k].trim()) return;
+    const { errors: errs } = validateRegistration({ ...values });
+    setErrors((er) => ({ ...er, [k]: errs[k] }));
+  };
 
   if (state.status === "created") {
+    const copy = async () => {
+      try {
+        await navigator.clipboard.writeText(state.passportNumber);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1800);
+      } catch {}
+    };
     return (
-      <div ref={topRef} className="card p-6" role="status">
-        <p className="text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">Registered</p>
-        <p className="mt-2 text-xl font-semibold break-words">{state.name}</p>
-        <dl className="mt-5 grid grid-cols-2 gap-4 border-t border-line pt-5 text-sm">
-          <div>
-            <dt className="text-xs text-muted">Passport no.</dt>
-            <dd className="mt-1 font-mono text-[15px] font-semibold tracking-wide text-brand-600">{state.passportNumber}</dd>
-          </div>
-          <div>
-            <dt className="text-xs text-muted">Status</dt>
-            <dd className="mt-1 font-medium">Awaiting issue</dd>
-          </div>
-        </dl>
-        <p className="mt-5 text-sm leading-relaxed text-muted">
-          Head to the passport desk and share your passport number. We&apos;ll print your sticker there.
-        </p>
+      <div ref={topRef} role="status">
+        <Steps current={2} />
+        <div className="enter text-center">
+          <span className="pop mx-auto flex size-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 ring-8 ring-emerald-50/60">
+            <svg viewBox="0 0 24 24" className="size-7" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path className="draw" d="M5 12.5l4.5 4.5L19 7.5" />
+            </svg>
+          </span>
+          <p className="mt-4 text-xl font-semibold">You&apos;re registered, {values.givenName || state.name}!</p>
+          <p className="mt-1 text-sm text-muted">Show this screen at the passport desk to collect your sticker.</p>
+        </div>
+        <div className="enter enter-1 mt-6 rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 text-center">
+          <p className="text-xs font-medium tracking-wide text-brand-700 uppercase">Your passport number</p>
+          <p className="mt-1 font-mono text-2xl font-semibold tracking-[0.12em] text-navy">{state.passportNumber}</p>
+          <button type="button" onClick={copy} className="btn-ghost btn-sm mt-1 text-brand-700">
+            {copied ? "Copied" : "Copy number"}
+          </button>
+        </div>
+        <div className="enter enter-2 mt-6">
+          <PassportPreview values={values} photoUrl={photo?.url ?? null} passportNumber={state.passportNumber} caption="Your sticker is printed when the desk issues your passport" />
+        </div>
         {!state.photoSaved && photo && (
-          <p className="mt-3 text-sm text-accent">Your photo couldn&apos;t be saved. The desk can add it for you.</p>
+          <p className="mt-4 text-center text-sm text-accent">Your photo couldn&apos;t be saved. The desk can add it for you.</p>
         )}
+        <button type="button" className="btn-secondary mt-6 h-11 w-full" onClick={onReset}>
+          Register another person
+        </button>
       </div>
     );
   }
@@ -161,6 +256,9 @@ export function RegisterForm() {
           A passport has already been requested with this email address. Visit the passport desk and the team will
           find your registration.
         </p>
+        <button type="button" className="btn-secondary mt-5 h-11 w-full" onClick={onReset}>
+          Start over
+        </button>
       </div>
     );
   }
@@ -210,7 +308,8 @@ export function RegisterForm() {
       ["Company or university", values.organisation || "—"],
     ];
     return (
-      <div ref={topRef}>
+      <div ref={topRef} className="enter">
+        <Steps current={1} />
         <h2 className="text-base font-semibold">Your passport</h2>
         <p className="mt-1 mb-4 text-sm text-muted">This is how your sticker will look. Names are printed exactly as written.</p>
         <PassportPreview values={values} photoUrl={photo?.url ?? null} />
@@ -234,7 +333,13 @@ export function RegisterForm() {
             Edit
           </button>
           <button type="button" className="btn-primary h-12 text-[15px]" disabled={pending} onClick={onSubmit}>
-            {pending ? "Registering…" : "Register passport"}
+            {pending ? (
+              <span className="inline-flex items-center gap-2">
+                <Spinner /> Registering…
+              </span>
+            ) : (
+              "Register passport"
+            )}
           </button>
         </div>
       </div>
@@ -242,20 +347,21 @@ export function RegisterForm() {
   }
 
   return (
-    <form method="post" onSubmit={onReview} noValidate className="space-y-5">
+    <form method="post" onSubmit={onReview} noValidate className="enter space-y-5">
       <div ref={topRef} />
+      <Steps current={0} />
       {errors.form && <p className="rounded-md bg-accent-soft px-3 py-2 text-sm text-accent">{errors.form}</p>}
       <Field id="givenName" label="Given name" error={errors.givenName}>
-        <input id="givenName" className="input" autoComplete="given-name" maxLength={LIMITS.name} value={values.givenName} onChange={set("givenName")} aria-invalid={Boolean(errors.givenName)} required />
+        <input id="givenName" className="input" autoComplete="given-name" maxLength={LIMITS.name} value={values.givenName} onChange={set("givenName")} onBlur={check("givenName")} enterKeyHint="next" aria-invalid={Boolean(errors.givenName)} required />
       </Field>
       <Field id="surname" label="Surname" hint="Leave empty if you use a single name." error={errors.surname}>
-        <input id="surname" className="input" autoComplete="family-name" maxLength={LIMITS.name} value={values.surname} onChange={set("surname")} aria-invalid={Boolean(errors.surname)} />
+        <input id="surname" className="input" autoComplete="family-name" maxLength={LIMITS.name} value={values.surname} onChange={set("surname")} onBlur={check("surname")} enterKeyHint="next" aria-invalid={Boolean(errors.surname)} />
       </Field>
       <Field id="email" label="Email address" error={errors.email}>
-        <input id="email" type="email" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} className="input" autoComplete="email" placeholder="name@example.com" maxLength={LIMITS.email} value={values.email} onChange={set("email")} aria-invalid={Boolean(errors.email)} required />
+        <input id="email" type="email" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} className="input" autoComplete="email" placeholder="name@example.com" maxLength={LIMITS.email} value={values.email} onChange={set("email")} onBlur={check("email")} enterKeyHint="next" aria-invalid={Boolean(errors.email)} required />
       </Field>
       <Field id="organisation" label="Company or university" optional error={errors.organisation}>
-        <input id="organisation" className="input" autoComplete="organization" maxLength={LIMITS.organisation} value={values.organisation} onChange={set("organisation")} aria-invalid={Boolean(errors.organisation)} />
+        <input id="organisation" className="input" autoComplete="organization" maxLength={LIMITS.organisation} value={values.organisation} onChange={set("organisation")} onBlur={check("organisation")} enterKeyHint="done" aria-invalid={Boolean(errors.organisation)} />
       </Field>
 
       <div>

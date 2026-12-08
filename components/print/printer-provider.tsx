@@ -15,6 +15,7 @@ import { buildStickerPdf, downloadBytes } from "@/lib/printing/pdf";
 import type { PrintHandle, PrintPage } from "@/lib/printing/types";
 import { istDateString } from "@/lib/dates";
 import { uuid } from "@/lib/uuid";
+import { useToast } from "@/components/toast";
 import { prettyPrinter, readPrintTarget } from "./use-print-target";
 import { renderStickerSvg } from "@/lib/sticker/render";
 import type { PrintMode, StickerTemplate } from "@/lib/sticker/types";
@@ -108,6 +109,7 @@ function pages(payload: PrintPayload, template: StickerTemplate, mode: PrintMode
 
 export function PrinterProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
+  const toast = useToast();
   const [busy, setBusy] = useState(false);
   const [dialog, setDialog] = useState<DialogState>({ kind: "none" });
   const busyRef = useRef(false);
@@ -268,6 +270,8 @@ export function PrinterProvider({ children }: { children: ReactNode }) {
             ]);
             dialog.handle.cleanup();
             close();
+            const parts = [printed.length && `${printed.length} printed`, failed.length && `${failed.length} failed`].filter(Boolean);
+            if (!dialog.test) toast(parts.length ? `Saved: ${parts.join(", ")}` : "Print cancelled", failed.length ? "error" : parts.length ? "success" : "info");
             router.refresh();
           }}
         />
