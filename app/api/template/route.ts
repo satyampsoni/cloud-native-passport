@@ -9,7 +9,7 @@ export async function GET() {
     const t = await getPublicRepo().getTemplate();
     return Response.json(
       { template: { ...t, id: null } },
-      { headers: { "Cache-Control": "public, max-age=60, stale-while-revalidate=600" } },
+      { headers: { "Cache-Control": "public, max-age=60, s-maxage=60, stale-while-revalidate=600" } },
     );
   } catch {
     return Response.json({ error: "Unavailable" }, { status: 503, headers: { "Cache-Control": "no-store" } });

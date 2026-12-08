@@ -1,6 +1,7 @@
 "use client";
 import { memo, useMemo } from "react";
 import { renderStickerSvg } from "@/lib/sticker/render";
+import { previewBackground } from "@/lib/sticker/preview";
 import type { PrintMode, StickerData, StickerTemplate } from "@/lib/sticker/types";
 
 /** Screen preview of a sticker. Uses the same SVG renderer as printing and PDF export. */
@@ -23,6 +24,7 @@ export const StickerView = memo(function StickerView({
     () =>
       renderStickerSvg(template, data, {
         mode,
+        backgroundHref: previewBackground(template.background.src),
         photoHref: photoUrl,
         idPrefix,
         width: "100%",

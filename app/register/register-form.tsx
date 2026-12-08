@@ -5,6 +5,8 @@ import { Spinner } from "@/components/spinner";
 import { registerAction, type RegisterState } from "./actions";
 import { LIMITS, validateRegistration, type FieldErrors, type RegistrationInput } from "@/lib/validation";
 import { StickerView } from "@/components/sticker-view";
+import { warmBackground } from "@/lib/sticker/preview";
+import { DEFAULT_TEMPLATE } from "@/lib/sticker/default-template";
 import { istDateString } from "@/lib/dates";
 import type { StickerData, StickerTemplate } from "@/lib/sticker/types";
 
@@ -13,7 +15,10 @@ let templateRequest: Promise<StickerTemplate | null> | null = null;
 function loadTemplate(): Promise<StickerTemplate | null> {
   templateRequest ??= fetch("/api/template")
     .then((r) => (r.ok ? (r.json() as Promise<{ template: StickerTemplate }>) : null))
-    .then((b) => b?.template ?? null)
+    .then((b) => {
+      if (b?.template) warmBackground(b.template.background.src);
+      return b?.template ?? null;
+    })
     .catch(() => {
       templateRequest = null; // retry next time
       return null;
@@ -41,6 +46,8 @@ function PassportPreview({
     };
   }, []);
   if (template === null) return null; // preview unavailable: the details list below still shows everything
+  // Until the live layout arrives, draw the shipped default so the preview never waits on the network.
+  const layout = template ?? DEFAULT_TEMPLATE;
   const data: StickerData = {
     type: "P",
     // The real number is assigned when the registration is saved.
@@ -54,11 +61,7 @@ function PassportPreview({
   return (
     <figure className="enter">
       <div className="overflow-hidden rounded-xl shadow-[0_12px_32px_-14px_rgba(0,94,189,0.45)] ring-1 ring-line">
-        {template ? (
-          <StickerView template={template} data={data} mode="full" photoUrl={photoUrl} idPrefix="reg-preview" className="w-full" />
-        ) : (
-          <div className="aspect-[75/45] w-full animate-pulse bg-brand-50" aria-label="Loading preview" />
-        )}
+        <StickerView template={layout} data={data} mode="full" photoUrl={photoUrl} idPrefix="reg-preview" className="w-full" />
       </div>
       {caption && <figcaption className="mt-2 text-center text-xs leading-relaxed text-muted">{caption}</figcaption>}
     </figure>
