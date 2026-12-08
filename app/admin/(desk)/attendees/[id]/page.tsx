@@ -10,6 +10,7 @@ import { PrintHistoryTable } from "../../prints/print-history-table";
 import { EditAttendeeForm } from "./edit-form";
 import { StickerPanel } from "./sticker-panel";
 import { DeleteAttendeesButton } from "@/components/delete-attendees";
+import { AttendeeEvents } from "./attendee-events";
 
 export const metadata: Metadata = { title: "Attendee" };
 
@@ -29,7 +30,12 @@ async function Attendee({ params }: { params: Promise<{ id: string }> }) {
   const { repo } = await requireAdmin();
   const row = await repo.getByAttendee(id);
   if (!row) notFound();
-  const [template, jobs] = await Promise.all([repo.getTemplate(), repo.listPrintJobs({ passportId: row.passportId, limit: 50 })]);
+  const [template, jobs, attended, events] = await Promise.all([
+    repo.getTemplate(),
+    repo.listPrintJobs({ passportId: row.passportId, limit: 50 }),
+    repo.eventsForAttendee(row.attendeeId),
+    repo.listEvents(),
+  ]);
   const photoUrl = row.hasPhoto ? `/api/photos/${row.attendeeId}?v=${encodeURIComponent(row.updatedAt)}` : null;
 
   return (
@@ -64,6 +70,7 @@ async function Attendee({ params }: { params: Promise<{ id: string }> }) {
             <div><dt className="text-xs text-muted">Type</dt><dd className="mt-0.5">{row.type}</dd></div>
             <div><dt className="text-xs text-muted">Place of issue</dt><dd className="mt-0.5">{row.placeOfIssue}</dd></div>
           </dl>
+          <AttendeeEvents attendeeId={row.attendeeId} attended={attended} events={events} />
           <div>
             <h2 className="mb-3 text-sm font-semibold">Attendee details</h2>
             <EditAttendeeForm

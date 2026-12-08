@@ -4,6 +4,8 @@ import { usePathname } from "next/navigation";
 
 const LINKS = [
   { href: "/admin", label: "Desk" },
+  { href: "/admin/scan", label: "Scan" },
+  { href: "/admin/events", label: "Events" },
   { href: "/admin/prints", label: "Print history" },
   { href: "/admin/template", label: "Template" },
   { href: "/admin/qr", label: "QR code" },
