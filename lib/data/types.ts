@@ -98,6 +98,8 @@ export interface AdminRepo {
   ): Promise<{ ok: true } | { ok: false; error: "duplicate-email" | "not-found" }>;
   setPhoto(attendeeId: string, photo: PhotoUpload | null): Promise<void>;
   getPhoto(attendeeId: string): Promise<{ bytes: Uint8Array; contentType: string } | null>;
+  /** Permanently deletes attendees with their passport, print jobs and photos. Returns how many were deleted. */
+  deleteAttendees(attendeeIds: string[]): Promise<number>;
   issue(passportIds: string[]): Promise<number>;
   createPrintJobs(input: CreatePrintJobsInput): Promise<CreatePrintJobsResult>;
   confirmPrintJobs(jobIds: string[], status: Exclude<PrintStatus, "submitted">, note: string | null): Promise<number>;

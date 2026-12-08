@@ -299,6 +299,21 @@ const repo: PublicRepo & AdminRepo = {
     return store().attendees.get(attendeeId)?.photo ?? null;
   },
 
+  async deleteAttendees(ids) {
+    const s = store();
+    let count = 0;
+    for (const id of ids) {
+      if (!s.attendees.delete(id)) continue;
+      count++;
+      for (const [pid, p] of s.passports) {
+        if (p.attendeeId !== id) continue;
+        s.passports.delete(pid);
+        s.jobs = s.jobs.filter((j) => j.passportId !== pid);
+      }
+    }
+    return count;
+  },
+
   async issue(ids) {
     let count = 0;
     for (const id of ids) {
@@ -406,7 +421,7 @@ const repo: PublicRepo & AdminRepo = {
   },
 };
 
-const MUTATIONS = ["register", "updateAttendee", "setPhoto", "issue", "createPrintJobs", "confirmPrintJobs", "saveTemplate"] as const;
+const MUTATIONS = ["register", "updateAttendee", "setPhoto", "issue", "deleteAttendees", "createPrintJobs", "confirmPrintJobs", "saveTemplate"] as const;
 
 /** Local repository: every mutating call is written through to .data/local-data.json. */
 export const demoRepo: PublicRepo & AdminRepo = { ...repo };

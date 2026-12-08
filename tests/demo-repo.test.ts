@@ -94,4 +94,19 @@ describe("demo repository (mirrors database rules)", () => {
     expect(t1.version).toBe(t0.version + 1);
     expect((await demoRepo.getTemplate()).printOffset).toEqual({ xMm: 0.4, yMm: -0.2 });
   });
+
+  it("deletes an attendee with passport and print jobs, and frees the email", async () => {
+    const a = await reg("delete-me@example.com");
+    if (a.result !== "created") throw new Error("setup");
+    const [row] = await demoRepo.listDirectory({ search: "delete-me@example.com", status: "all", limit: 10 });
+    await demoRepo.issue([row.passportId]);
+    await job([row.passportId]);
+    expect(await demoRepo.deleteAttendees([row.attendeeId])).toBe(1);
+    expect(await demoRepo.getByAttendee(row.attendeeId)).toBeNull();
+    expect((await demoRepo.listPrintJobs({ passportId: row.passportId })).length).toBe(0);
+    expect(await demoRepo.deleteAttendees([row.attendeeId])).toBe(0);
+    const again = await reg("delete-me@example.com");
+    expect(again.result).toBe("created");
+    if (again.result === "created") expect(again.passportNumber).not.toBe(row.passportNumber);
+  });
 });

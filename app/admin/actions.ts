@@ -131,6 +131,22 @@ export interface EditState {
   values?: Record<string, string>;
 }
 
+/** Permanently deletes attendees (registration, passport, print history and photo). */
+export async function deleteAttendeesAction(attendeeIds: string[]): Promise<{ deleted: number } | { error: string }> {
+  const { repo } = await requireAdmin();
+  const ids = [...new Set(attendeeIds)];
+  if (!ids.length || ids.length > 500 || !ids.every((id) => typeof id === "string" && UUID.test(id)))
+    return { error: "Nothing valid to delete." };
+  try {
+    const deleted = await repo.deleteAttendees(ids);
+    revalidatePath("/admin", "layout");
+    return { deleted };
+  } catch (e) {
+    console.error("[delete]", e);
+    return { error: "Could not delete. Please try again." };
+  }
+}
+
 export async function updateAttendeeAction(attendeeId: string, _prev: EditState, form: FormData): Promise<EditState> {
   const { repo } = await requireAdmin();
   if (!UUID.test(attendeeId)) return { errors: { form: "Unknown attendee." } };
@@ -203,3 +219,4 @@ export async function signOutAction() {
   }
   redirect("/admin/login");
 }
+

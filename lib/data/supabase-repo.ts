@@ -174,6 +174,24 @@ export function supabaseAdminRepo(db: SupabaseClient): AdminRepo {
       if (current?.photo_path) await db.storage.from(PHOTO_BUCKET).remove([current.photo_path]);
     },
 
+    async deleteAttendees(ids) {
+      if (!ids.length) return 0;
+      // Passports and print jobs are removed by ON DELETE CASCADE.
+      const { data, error } = await db.from("attendees").delete().in("id", ids).select("id");
+      if (error) fail("delete attendees", error);
+      const deleted = (data ?? []).map((r) => r.id as string);
+      // Remove every stored photo for these attendees (current and any left over).
+      for (const id of deleted) {
+        const folder = `attendees/${id}`;
+        const { data: files } = await db.storage.from(PHOTO_BUCKET).list(folder, { limit: 100 });
+        if (files?.length) {
+          const { error: e } = await db.storage.from(PHOTO_BUCKET).remove(files.map((f) => `${folder}/${f.name}`));
+          if (e) console.error("[supabase] photo cleanup failed:", e.message);
+        }
+      }
+      return deleted.length;
+    },
+
     async getPhoto(attendeeId) {
       const { data: a } = await db.from("attendees").select("photo_path").eq("id", attendeeId).maybeSingle();
       if (!a?.photo_path) return null;
