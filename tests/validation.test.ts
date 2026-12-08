@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { csvCell, toCsv } from "@/lib/csv";
 import { istDateString, splitIsoDate, formatIssueDate } from "@/lib/dates";
 import { pngSize, sniffImage } from "@/lib/images";
-import { cleanText, normaliseEmail, validateRegistration } from "@/lib/validation";
+import { cleanText, normaliseEmail, validateEvent, validateRegistration } from "@/lib/validation";
 
 describe("registration validation", () => {
   it("accepts a minimal valid registration", () => {
@@ -30,6 +30,15 @@ describe("registration validation", () => {
   it("preserves spelling while normalising Unicode and whitespace", () => {
     expect(cleanText("  Zoe\u{308}   Ångström\n")).toBe("Zoë Ångström");
     expect(cleanText("अर्जुन")).toBe("अर्जुन");
+  });
+});
+
+describe("event validation", () => {
+  it("requires a name and a real date", () => {
+    expect(validateEvent({ name: " KCD Delhi ", eventDate: "2026-12-08" })).toEqual({ data: { name: "KCD Delhi", eventDate: "2026-12-08" }, errors: {} });
+    const { errors } = validateEvent({ name: "", eventDate: "2026-02-30" });
+    expect(errors.name).toBeDefined();
+    expect(errors.eventDate).toBeDefined();
   });
 });
 

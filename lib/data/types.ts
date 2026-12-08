@@ -51,6 +51,33 @@ export interface PrintJobRow {
   confirmedAt: string | null;
 }
 
+export interface EventRow {
+  id: string;
+  name: string;
+  /** YYYY-MM-DD */
+  eventDate: string;
+  createdAt: string;
+  attendeeCount: number;
+}
+
+/** An event on an attendee's record, with when they were checked in. */
+export interface AttendedEvent {
+  id: string;
+  name: string;
+  eventDate: string;
+  addedAt: string;
+}
+
+export interface EventAttendee {
+  attendeeId: string;
+  givenName: string;
+  surname: string;
+  passportNumber: string;
+  addedAt: string;
+}
+
+export type AddToEventResult = "added" | "already" | "not-found";
+
 export interface PhotoUpload {
   bytes: Uint8Array;
   type: ImageType;
@@ -107,6 +134,17 @@ export interface AdminRepo {
   getTemplate(): Promise<StoredTemplate>;
   saveTemplate(template: StickerTemplate): Promise<StoredTemplate>;
   uploadBackground(bytes: Uint8Array): Promise<string>;
+  getByPassportNumber(passportNumber: string): Promise<DirectoryRow | null>;
+  /** Newest first (event date, then creation time). */
+  listEvents(): Promise<EventRow[]>;
+  getEvent(eventId: string): Promise<EventRow | null>;
+  createEvent(input: { name: string; eventDate: string }): Promise<EventRow>;
+  deleteEvent(eventId: string): Promise<boolean>;
+  /** Newest first. */
+  eventsForAttendee(attendeeId: string): Promise<AttendedEvent[]>;
+  eventAttendees(eventId: string): Promise<EventAttendee[]>;
+  addToEvent(attendeeId: string, eventId: string): Promise<AddToEventResult>;
+  removeFromEvent(attendeeId: string, eventId: string): Promise<boolean>;
 }
 
 export function stickerDataFromRow(row: DirectoryRow): StickerData {

@@ -34,3 +34,10 @@ export function formatDateTimeIST(iso: string | null): string {
     hour12: false,
   }).format(new Date(iso));
 }
+
+/** "18 Oct 2026" from YYYY-MM-DD (calendar date, no time-zone shift). */
+export function formatEventDate(iso: string): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  if (!y || !m || !d) return iso;
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+}

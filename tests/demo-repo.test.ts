@@ -109,4 +109,31 @@ describe("demo repository (mirrors database rules)", () => {
     expect(again.result).toBe("created");
     if (again.result === "created") expect(again.passportNumber).not.toBe(row.passportNumber);
   });
+
+  it("lists events newest first and checks each attendee in once", async () => {
+    const older = await demoRepo.createEvent({ name: "Older", eventDate: "2026-01-01" });
+    const newest = await demoRepo.createEvent({ name: "Newest", eventDate: "2030-01-01" });
+    const events = await demoRepo.listEvents();
+    expect(events[0].id).toBe(newest.id);
+    expect(events.at(-1)?.id).toBe(older.id);
+
+    const row = await demoRepo.getByPassportNumber("DELK8S000001");
+    if (!row) throw new Error("seed");
+    expect(await demoRepo.addToEvent(row.attendeeId, newest.id)).toBe("added");
+    expect(await demoRepo.addToEvent(row.attendeeId, newest.id)).toBe("already");
+    expect(await demoRepo.addToEvent(row.attendeeId, crypto.randomUUID())).toBe("not-found");
+    expect((await demoRepo.eventsForAttendee(row.attendeeId))[0].id).toBe(newest.id);
+    expect((await demoRepo.getEvent(newest.id))?.attendeeCount).toBe(1);
+    expect((await demoRepo.eventAttendees(newest.id)).map((p) => p.passportNumber)).toEqual(["DELK8S000001"]);
+
+    expect(await demoRepo.removeFromEvent(row.attendeeId, newest.id)).toBe(true);
+    expect(await demoRepo.addToEvent(row.attendeeId, newest.id)).toBe("added");
+    expect(await demoRepo.deleteEvent(newest.id)).toBe(true);
+    expect((await demoRepo.eventsForAttendee(row.attendeeId)).some((e) => e.id === newest.id)).toBe(false);
+  });
+
+  it("finds passports by number", async () => {
+    expect((await demoRepo.getByPassportNumber("DELK8S000002"))?.givenName).toBe("Rudraksh");
+    expect(await demoRepo.getByPassportNumber("DELK8S999999")).toBeNull();
+  });
 });

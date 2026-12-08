@@ -11,7 +11,9 @@ import { normaliseTemplate } from "@/lib/sticker/validate";
 import { isDemoMode } from "@/lib/env";
 import { createSessionClient } from "@/lib/supabase/server";
 import { endLocalSession } from "@/lib/local-auth";
-import { validateRegistration, type FieldErrors } from "@/lib/validation";
+import { validateEvent, validateRegistration, type FieldErrors } from "@/lib/validation";
+import { parsePassportScan } from "@/lib/sticker/qr";
+import type { AddToEventResult, AttendedEvent, EventRow, PassportStatus } from "@/lib/data/types";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_BATCH = 200;
@@ -220,3 +222,79 @@ export async function signOutAction() {
   redirect("/admin/login");
 }
 
+
+// ---------------------------------------------------------------------------
+// Events and check-in (scan a passport QR, add the holder to an event)
+// ---------------------------------------------------------------------------
+export interface ScannedAttendee {
+  attendeeId: string;
+  givenName: string;
+  surname: string;
+  passportNumber: string;
+  status: PassportStatus;
+  email: string;
+  organisation: string | null;
+  photoUrl: string | null;
+  events: AttendedEvent[];
+}
+
+/** Resolves a scanned QR (or typed passport number) to the attendee and the events they attended. */
+export async function lookupPassportAction(scanned: string): Promise<{ ok: true; attendee: ScannedAttendee } | { ok: false; error: string }> {
+  const { repo } = await requireAdmin();
+  const number = typeof scanned === "string" ? parsePassportScan(scanned.slice(0, 300)) : null;
+  if (!number) return { ok: false, error: "That isn't a Community Passport QR code." };
+  const row = await repo.getByPassportNumber(number);
+  if (!row) return { ok: false, error: `No passport found for ${number}.` };
+  return {
+    ok: true,
+    attendee: {
+      attendeeId: row.attendeeId,
+      givenName: row.givenName,
+      surname: row.surname,
+      passportNumber: row.passportNumber,
+      status: row.status,
+      email: row.email,
+      organisation: row.organisation,
+      photoUrl: row.hasPhoto ? `/api/photos/${row.attendeeId}?v=${encodeURIComponent(row.updatedAt)}` : null,
+      events: await repo.eventsForAttendee(row.attendeeId),
+    },
+  };
+}
+
+export async function addToEventAction(
+  attendeeId: string,
+  eventId: string,
+): Promise<{ result: AddToEventResult; events: AttendedEvent[] }> {
+  const { repo } = await requireAdmin();
+  if (!UUID.test(attendeeId) || !UUID.test(eventId)) return { result: "not-found", events: [] };
+  const result = await repo.addToEvent(attendeeId, eventId);
+  revalidatePath("/admin", "layout");
+  return { result, events: await repo.eventsForAttendee(attendeeId) };
+}
+
+export async function removeFromEventAction(attendeeId: string, eventId: string): Promise<{ ok: boolean }> {
+  const { repo } = await requireAdmin();
+  if (!UUID.test(attendeeId) || !UUID.test(eventId)) return { ok: false };
+  const ok = await repo.removeFromEvent(attendeeId, eventId);
+  revalidatePath("/admin", "layout");
+  return { ok };
+}
+
+export async function createEventAction(input: { name: unknown; eventDate: unknown }): Promise<
+  { ok: true; event: EventRow } | { ok: false; errors: { name?: string; eventDate?: string } }
+> {
+  const { repo } = await requireAdmin();
+  const { data, errors } = validateEvent({ name: input?.name, eventDate: input?.eventDate });
+  if (errors.name || errors.eventDate) return { ok: false, errors };
+  const event = await repo.createEvent(data);
+  revalidatePath("/admin", "layout");
+  return { ok: true, event };
+}
+
+export async function deleteEventAction(eventId: string): Promise<{ ok: boolean }> {
+  const { repo } = await requireAdmin();
+  if (!UUID.test(eventId)) return { ok: false };
+  const ok = await repo.deleteEvent(eventId);
+  revalidatePath("/admin", "layout");
+  return { ok };
+}

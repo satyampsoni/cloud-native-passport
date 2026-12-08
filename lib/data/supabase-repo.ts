@@ -9,6 +9,7 @@ import type {
   AdminRepo,
   CreatePrintJobsResult,
   DirectoryRow,
+  EventRow,
   PhotoUpload,
   PrintJobRow,
   PublicRepo,
@@ -47,6 +48,16 @@ function toDirectoryRow(r: Row): DirectoryRow {
     lastPrintAt: (r.last_print_at as string | null) ?? null,
     printedCount: Number(r.printed_count ?? 0),
   };
+}
+
+/** Event tables not created yet (migration pending): treat as "no events" instead of failing the page. */
+const missingTable = (e: { code?: string } | null) => e?.code === "42P01" || e?.code === "PGRST205";
+
+const EVENT_COLS = "id, name, event_date, created_at, event_attendees(count)";
+
+function toEventRow(r: Row): EventRow {
+  const c = r.event_attendees as { count: number }[] | undefined;
+  return { id: r.id as string, name: r.name as string, eventDate: r.event_date as string, createdAt: r.created_at as string, attendeeCount: Number(c?.[0]?.count ?? 0) };
 }
 
 /** Escape LIKE wildcards so user search text is matched literally. */
@@ -347,18 +358,96 @@ export function supabaseAdminRepo(db: SupabaseClient): AdminRepo {
 
     async saveTemplate(template: StickerTemplate) {
       const t = normaliseTemplate(template);
-      const { photo, codeMask, fields, dpi, background } = t;
+      const { photo, codeMask, qr, fields, dpi, background } = t;
       const { data, error } = await db.rpc("save_template", {
         p_name: t.name,
         p_background_path: background.src,
         p_width_mm: t.widthMm,
         p_height_mm: t.heightMm,
-        p_config: { dpi, photo, codeMask, fields, background: { pixelWidth: background.pixelWidth, pixelHeight: background.pixelHeight } },
+        p_config: { dpi, photo, codeMask, qr, fields, background: { pixelWidth: background.pixelWidth, pixelHeight: background.pixelHeight } },
         p_offset_x: t.printOffset.xMm,
         p_offset_y: t.printOffset.yMm,
       });
       if (error) fail("save template", error);
       return fromTemplateRow(data as Row);
+    },
+
+    async getByPassportNumber(passportNumber) {
+      const { data, error } = await db.from("attendee_directory").select("*").eq("passport_number", passportNumber).maybeSingle();
+      if (error) fail("look up passport", error);
+      return data ? toDirectoryRow(data as Row) : null;
+    },
+
+    async listEvents() {
+      const { data, error } = await db
+        .from("events")
+        .select(EVENT_COLS)
+        .order("event_date", { ascending: false })
+        .order("created_at", { ascending: false });
+      if (missingTable(error)) return [];
+      if (error) fail("list events", error);
+      return (data as Row[]).map(toEventRow);
+    },
+
+    async getEvent(id) {
+      const { data, error } = await db.from("events").select(EVENT_COLS).eq("id", id).maybeSingle();
+      if (error) fail("load event", error);
+      return data ? toEventRow(data as Row) : null;
+    },
+
+    async createEvent({ name, eventDate }) {
+      const { data, error } = await db.from("events").insert({ name, event_date: eventDate }).select(EVENT_COLS).single();
+      if (error) fail("create event", error);
+      return toEventRow(data as Row);
+    },
+
+    async deleteEvent(id) {
+      const { data, error } = await db.from("events").delete().eq("id", id).select("id");
+      if (error) fail("delete event", error);
+      return Boolean(data?.length);
+    },
+
+    async eventsForAttendee(attendeeId) {
+      const { data, error } = await db.from("event_attendees").select("added_at, events(id, name, event_date, created_at)").eq("attendee_id", attendeeId);
+      if (missingTable(error)) return [];
+      if (error) fail("load attended events", error);
+      return (data as unknown as Row[])
+        .flatMap((r) => {
+          const e = r.events as Row | null;
+          return e ? [{ id: e.id as string, name: e.name as string, eventDate: e.event_date as string, createdAt: e.created_at as string, addedAt: r.added_at as string }] : [];
+        })
+        .sort((a, b) => b.eventDate.localeCompare(a.eventDate) || b.createdAt.localeCompare(a.createdAt))
+        .map((e) => ({ id: e.id, name: e.name, eventDate: e.eventDate, addedAt: e.addedAt }));
+    },
+
+    async eventAttendees(eventId) {
+      const { data, error } = await db
+        .from("event_attendees")
+        .select("added_at, attendees(id, given_name, surname, passports(passport_number))")
+        .eq("event_id", eventId)
+        .order("added_at", { ascending: false });
+      if (error) fail("load event attendees", error);
+      return (data as unknown as Row[]).flatMap((r) => {
+        const a = r.attendees as Row | null;
+        const p = (a?.passports as Row[] | Row | undefined);
+        const number = Array.isArray(p) ? p[0]?.passport_number : p?.passport_number;
+        if (!a || !number) return [];
+        return [{ attendeeId: a.id as string, givenName: a.given_name as string, surname: (a.surname as string) ?? "", passportNumber: number as string, addedAt: r.added_at as string }];
+      });
+    },
+
+    async addToEvent(attendeeId, eventId) {
+      const { error } = await db.from("event_attendees").insert({ attendee_id: attendeeId, event_id: eventId });
+      if (!error) return "added";
+      if (error.code === "23505") return "already";
+      if (error.code === "23503") return "not-found";
+      fail("add attendee to event", error);
+    },
+
+    async removeFromEvent(attendeeId, eventId) {
+      const { data, error } = await db.from("event_attendees").delete().eq("attendee_id", attendeeId).eq("event_id", eventId).select("event_id");
+      if (error) fail("remove attendee from event", error);
+      return Boolean(data?.length);
     },
 
     async uploadBackground(bytes) {

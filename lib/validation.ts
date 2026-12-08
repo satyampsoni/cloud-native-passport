@@ -47,3 +47,16 @@ export function validateRegistration(raw: Record<string, unknown>): {
     errors.organisation = `Use at most ${LIMITS.organisation} characters.`;
   return { data, errors };
 }
+
+export const EVENT_NAME_MAX = 120;
+
+export function validateEvent(raw: Record<string, unknown>): { data: { name: string; eventDate: string }; errors: { name?: string; eventDate?: string } } {
+  const data = { name: cleanText(raw.name), eventDate: cleanText(raw.eventDate) };
+  const errors: { name?: string; eventDate?: string } = {};
+  if (!data.name) errors.name = "Enter the event name.";
+  else if (data.name.length > EVENT_NAME_MAX) errors.name = `Use at most ${EVENT_NAME_MAX} characters.`;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(data.eventDate);
+  const valid = m && new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).toISOString().startsWith(data.eventDate);
+  if (!valid) errors.eventDate = "Pick the event date.";
+  return { data, errors };
+}
