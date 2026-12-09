@@ -8,7 +8,6 @@ import { StickerView } from "@/components/sticker-view";
 import { warmBackground } from "@/lib/sticker/preview";
 import { DEFAULT_TEMPLATE } from "@/lib/sticker/default-template";
 import { istDateString } from "@/lib/dates";
-import { HOME_PROJECTS } from "@/lib/home-projects";
 import { preparePhoto } from "@/lib/halftone";
 import type { StickerData, StickerTemplate } from "@/lib/sticker/types";
 
@@ -453,13 +452,8 @@ function RegisterFlow({ initial, onReset, persist }: { initial: RegistrationInpu
       <Field id="email" label="Email address" error={errors.email}>
         <input id="email" type="email" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} className="input" autoComplete="email" placeholder="name@example.com" maxLength={LIMITS.email} value={values.email} onChange={set("email")} onBlur={check("email")} enterKeyHint="next" aria-invalid={Boolean(errors.email)} required />
       </Field>
-      <Field id="homeProject" label="Project you work with" hint="One name, printed on your passport. Type your own or pick a suggestion." error={errors.homeProject}>
-        <input id="homeProject" list="project-suggestions" className="input" placeholder="e.g. Kubernetes" autoCapitalize="words" autoComplete="off" maxLength={LIMITS.project} value={values.homeProject ?? ""} onChange={set("homeProject")} onBlur={check("homeProject")} enterKeyHint="done" aria-invalid={Boolean(errors.homeProject)} required />
-        <datalist id="project-suggestions">
-          {HOME_PROJECTS.map((p) => (
-            <option key={p} value={p} />
-          ))}
-        </datalist>
+      <Field id="homeProject" label="Project you work with" hint="One name, printed on your passport." error={errors.homeProject}>
+        <input id="homeProject" className="input" placeholder="e.g. Kubernetes" autoCapitalize="words" autoComplete="off" maxLength={LIMITS.project} value={values.homeProject ?? ""} onChange={set("homeProject")} onBlur={check("homeProject")} enterKeyHint="done" aria-invalid={Boolean(errors.homeProject)} required />
       </Field>
 
       <div>
