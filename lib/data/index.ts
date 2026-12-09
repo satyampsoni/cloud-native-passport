@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { hasSupabase, isConfigured, isDemoMode } from "@/lib/env";
@@ -26,8 +27,11 @@ export type AdminLookup =
   | { status: "not-admin"; email: string }
   | { status: "unconfigured" };
 
-/** Resolves the signed-in administrator. Authorisation is checked against admin_users. */
-export async function lookupAdmin(): Promise<AdminLookup> {
+/**
+ * Resolves the signed-in administrator. Authorisation is checked against admin_users.
+ * Cached per request: the layout, the tab bar and the page all ask, but it runs once.
+ */
+export const lookupAdmin = cache(async function lookupAdmin(): Promise<AdminLookup> {
   // Admin data is per-request and must never be prerendered into static HTML.
   await connection();
   if (isDemoMode) {
@@ -37,15 +41,20 @@ export async function lookupAdmin(): Promise<AdminLookup> {
   }
   if (!isConfigured) return { status: "unconfigured" };
   const db = await createSessionClient();
-  const { data, error } = await db.auth.getUser();
-  if (error || !data.user) return { status: "signed-out" };
-  const { data: admin } = await db.from("admin_users").select("user_id").eq("user_id", data.user.id).maybeSingle();
-  if (!admin) return { status: "not-admin", email: data.user.email ?? "" };
+  // getClaims verifies the session JWT locally against the project's signing keys (ES256),
+  // instead of a round trip to Supabase Auth on every request.
+  const { data, error } = await db.auth.getClaims();
+  const claims = data?.claims;
+  if (error || !claims?.sub) return { status: "signed-out" };
+  const id = claims.sub;
+  const email = typeof claims.email === "string" ? claims.email : "";
+  const { data: admin } = await db.from("admin_users").select("user_id").eq("user_id", id).maybeSingle();
+  if (!admin) return { status: "not-admin", email };
   return {
     status: "ok",
-    context: { repo: supabaseAdminRepo(db), user: { id: data.user.id, email: data.user.email ?? "" }, demo: false },
+    context: { repo: supabaseAdminRepo(db), user: { id, email }, demo: false },
   };
-}
+});
 
 /** For pages and server actions: redirects to the login page unless the caller is an administrator. */
 export async function requireAdmin(): Promise<AdminContext> {
