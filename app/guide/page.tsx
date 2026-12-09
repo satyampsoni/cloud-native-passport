@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { BrandLockup } from "@/components/brand";
 import { FEEDBACK_URL } from "@/lib/site";
+import { LEVELS, LevelStamp } from "@/components/levels";
 
 export const metadata: Metadata = {
   title: "How the passport works",
@@ -17,26 +18,6 @@ const STORIES = [
   { label: "X / Twitter post", d: "M5 5l14 14M19 5L5 19" },
 ];
 
-const LEVELS = [
-  {
-    name: "Sandbox",
-    color: "#4F86E8",
-    how: "Your first meetup stamp",
-    perks: ["Your Community Passport sticker", "First to hear about upcoming meetups"],
-  },
-  {
-    name: "Incubating",
-    color: "#0072E5",
-    how: "Regular stamps and your first stories",
-    perks: ["Community swag pack", "A shout-out on our socials", "An invite to volunteer at meetups"],
-  },
-  {
-    name: "Graduated",
-    color: "#0B1F3A",
-    how: "Consistent stamps and a body of stories",
-    perks: ["Exclusive Graduated merch", "A featured member spotlight", "A chance to give a lightning talk or co-host a meetup"],
-  },
-];
 
 const SHARE = [
   "Write about a meetup you attended: a talk you liked, what you learned, who you met.",
@@ -60,19 +41,6 @@ const GOOD_TO_KNOW: React.ReactNode[] = [
   </>,
   "Your details are only seen by the organising team. Ask at the desk any time to have them removed.",
 ];
-
-/** A rubber-stamp style badge for a level. */
-function LevelStamp({ name, color, tilt }: { name: string; color: string; tilt: number }) {
-  return (
-    <div className="mx-auto flex size-[104px] items-center justify-center rounded-full border-[3px] p-1.5" style={{ borderColor: color, color, transform: `rotate(${tilt}deg)` }}>
-      <div className="flex size-full flex-col items-center justify-center rounded-full border border-dashed text-center" style={{ borderColor: color }}>
-        <span className="text-[8px] font-semibold tracking-[0.2em]">CNCG DELHI</span>
-        <span className="my-0.5 text-[13px] leading-none font-extrabold tracking-wider uppercase">{name}</span>
-        <span className="text-[10px] leading-none">★ ★ ★</span>
-      </div>
-    </div>
-  );
-}
 
 function Stamp({ filled, i }: { filled: boolean; i: number }) {
   return filled ? (
