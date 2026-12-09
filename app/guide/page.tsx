@@ -18,9 +18,24 @@ const STORIES = [
 ];
 
 const LEVELS = [
-  { name: "Sandbox", line: "Your first stamp. Welcome in." },
-  { name: "Incubating", line: "You keep coming back and sharing." },
-  { name: "Graduated", line: "A familiar face and a voice of the community." },
+  {
+    name: "Sandbox",
+    color: "#4F86E8",
+    how: "Your first meetup stamp",
+    perks: ["Your Community Passport sticker", "First to hear about upcoming meetups"],
+  },
+  {
+    name: "Incubating",
+    color: "#0072E5",
+    how: "Regular stamps and your first stories",
+    perks: ["Community swag pack", "A shout-out on our socials", "An invite to volunteer at meetups"],
+  },
+  {
+    name: "Graduated",
+    color: "#0B1F3A",
+    how: "Consistent stamps and a body of stories",
+    perks: ["Exclusive Graduated merch", "A featured member spotlight", "A chance to give a lightning talk or co-host a meetup"],
+  },
 ];
 
 const SHARE = [
@@ -45,6 +60,19 @@ const GOOD_TO_KNOW: React.ReactNode[] = [
   </>,
   "Your details are only seen by the organising team. Ask at the desk any time to have them removed.",
 ];
+
+/** A rubber-stamp style badge for a level. */
+function LevelStamp({ name, color, tilt }: { name: string; color: string; tilt: number }) {
+  return (
+    <div className="mx-auto flex size-[104px] items-center justify-center rounded-full border-[3px] p-1.5" style={{ borderColor: color, color, transform: `rotate(${tilt}deg)` }}>
+      <div className="flex size-full flex-col items-center justify-center rounded-full border border-dashed text-center" style={{ borderColor: color }}>
+        <span className="text-[8px] font-semibold tracking-[0.2em]">CNCG DELHI</span>
+        <span className="my-0.5 text-[13px] leading-none font-extrabold tracking-wider uppercase">{name}</span>
+        <span className="text-[10px] leading-none">★ ★ ★</span>
+      </div>
+    </div>
+  );
+}
 
 function Stamp({ filled, i }: { filled: boolean; i: number }) {
   return filled ? (
@@ -106,29 +134,42 @@ export default function GuidePage() {
           </div>
         </section>
 
-        <section className="enter enter-2 mt-12" aria-labelledby="levels">
-          <h2 id="levels" className="text-center text-lg font-semibold">Grow through the levels</h2>
-          <p className="mx-auto mt-1 max-w-md text-center text-sm leading-relaxed text-muted">
-            Stamps and stories add up. Each level comes with a little thank-you from the community, revealed when you get there.
+        <section className="enter enter-2 mt-14" aria-labelledby="levels">
+          <p className="text-center text-xs font-semibold tracking-[0.18em] text-brand-700 uppercase">Rewards</p>
+          <h2 id="levels" className="mt-1 text-center text-2xl font-semibold tracking-tight">Collect stamps. Unlock rewards.</h2>
+          <p className="mx-auto mt-2 max-w-md text-center text-sm leading-relaxed text-muted">
+            Every meetup and every story moves you closer to the next level, and each level comes with something new.
           </p>
-          <ol className="relative mt-8 grid gap-6 sm:grid-cols-3 sm:gap-4">
-            <span className="absolute top-6 right-[16%] left-[16%] hidden h-0.5 bg-gradient-to-r from-brand-200 via-brand-500 to-navy sm:block" aria-hidden />
+          <ol className="relative mt-8 grid gap-5 sm:grid-cols-3 sm:gap-4">
+            <span className="absolute top-[52px] right-[16%] left-[16%] hidden border-t-2 border-dashed border-brand-200 sm:block" aria-hidden />
             {LEVELS.map((l, i) => (
-              <li key={l.name} className="relative flex items-center gap-4 sm:flex-col sm:text-center">
-                <span
-                  className="relative flex size-12 shrink-0 items-center justify-center rounded-full text-base font-bold text-white ring-4 ring-white"
-                  style={{ background: ["#7FA8F5", "#0072E5", "#0B1F3A"][i] }}
-                >
-                  {i + 1}
-                </span>
-                <div>
-                  <p className="font-semibold">{l.name}</p>
-                  <p className="mt-0.5 text-sm text-muted">{l.line}</p>
-                </div>
+              <li key={l.name} className="relative flex flex-col rounded-2xl border border-line bg-white p-5 shadow-[0_10px_30px_-20px_rgba(11,31,58,0.4)]">
+                <LevelStamp name={l.name} color={l.color} tilt={[-8, 6, -4][i]} />
+                <p className="mt-4 text-center text-xs font-medium text-muted">{l.how}</p>
+                <p className="mt-4 text-[11px] font-semibold tracking-[0.14em] text-navy uppercase">Unlocks</p>
+                <ul className="mt-2 space-y-2">
+                  {l.perks.map((p) => (
+                    <li key={p} className="flex gap-2 text-sm leading-snug">
+                      <svg viewBox="0 0 24 24" className="mt-0.5 size-4 shrink-0" style={{ color: l.color }} fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                        <path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-1.5-3-5-3.5-5-1s3 1 5 1c2 0 5 1.5 5-1s-3.5-2-5 1" />
+                      </svg>
+                      {p}
+                    </li>
+                  ))}
+                </ul>
               </li>
             ))}
           </ol>
-          <p className="mt-6 text-center text-sm text-muted">…and more to come as the community grows.</p>
+          <div className="mt-5 flex items-center gap-4 rounded-2xl border border-dashed border-brand-500/40 bg-brand-50/60 p-5">
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-full border-2 border-dashed border-brand-500/60 text-xl text-brand-600" aria-hidden>
+              ★
+            </span>
+            <p className="text-sm leading-relaxed">
+              <span className="font-semibold text-navy">And beyond.</span>{" "}
+              <span className="text-muted">Bigger surprises for the members who keep showing up and sharing. New levels are added as the community grows.</span>
+            </p>
+          </div>
+          <p className="mt-4 text-center text-xs text-muted">Rewards are a thank-you from volunteers and partners, so they can vary from event to event.</p>
         </section>
 
         <section className="enter enter-3 mt-12 rounded-3xl bg-navy p-6 text-white sm:p-8" aria-labelledby="share">
