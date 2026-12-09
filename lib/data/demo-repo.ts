@@ -4,7 +4,6 @@ import { defaultStoredTemplate } from "@/lib/sticker/default-template";
 import { normaliseTemplate } from "@/lib/sticker/validate";
 import type { StickerTemplate, StoredTemplate } from "@/lib/sticker/types";
 import { normaliseEmail, type RegistrationInput } from "@/lib/validation";
-import { DEFAULT_PROJECT } from "@/lib/home-projects";
 import { readJson, writeJson } from "@/lib/local-store";
 import type {
   AdminRepo,
@@ -112,7 +111,7 @@ function seed(): Store {
       attendeeId: a.id,
       serial: ++store.serial,
       type: "P",
-      membership: ["Kubernetes", "Prometheus", "Argo", DEFAULT_PROJECT, "OpenTelemetry", "Cilium"][store.serial % 6],
+      membership: ["Kubernetes", "Prometheus", "Argo", "Helm", "OpenTelemetry", "Cilium"][store.serial % 6],
       placeOfIssue: "New Delhi",
       status: issued ? "issued" : "pending",
       issueDate: issued ? istDateString() : null,
@@ -266,7 +265,7 @@ const repo: PublicRepo & AdminRepo = {
       attendeeId: a.id,
       serial: ++s.serial,
       type: "P",
-      membership: input.homeProject || DEFAULT_PROJECT,
+      membership: input.homeProject ?? "",
       placeOfIssue: "New Delhi",
       status: "pending",
       issueDate: null,

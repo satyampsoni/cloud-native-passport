@@ -5,7 +5,7 @@ import type { RegistrationInput } from "@/lib/validation";
 import { LIMITS } from "@/lib/validation";
 import { useToast } from "@/components/toast";
 import { preparePhoto } from "@/lib/halftone";
-import { canonicalHomeProject, HOME_PROJECTS, DEFAULT_PROJECT } from "@/lib/home-projects";
+import { HOME_PROJECTS } from "@/lib/home-projects";
 
 export function EditAttendeeForm({
   attendeeId,
@@ -77,20 +77,22 @@ export function EditAttendeeForm({
       {field("organisation", "Company or university", LIMITS.organisation)}
       <div>
         <label htmlFor="edit-homeProject" className="label">Project</label>
-        <select
+        <input
           id="edit-homeProject"
           name="homeProject"
+          list="edit-project-suggestions"
           className="input"
-          defaultValue={canonicalHomeProject(v.homeProject ?? "") ?? DEFAULT_PROJECT}
+          defaultValue={v.homeProject ?? ""}
           key={`homeProject-${v.homeProject}`}
+          maxLength={LIMITS.project}
           aria-invalid={Boolean(e.homeProject)}
-        >
+          required
+        />
+        <datalist id="edit-project-suggestions">
           {HOME_PROJECTS.map((p) => (
-            <option key={p} value={p}>
-              {p}
-            </option>
+            <option key={p} value={p} />
           ))}
-        </select>
+        </datalist>
         {e.homeProject && <p className="error-text">{e.homeProject}</p>}
         <p className="hint">Printed on the passport.</p>
       </div>

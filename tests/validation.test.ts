@@ -81,4 +81,12 @@ describe("image validation", () => {
     new DataView(png.buffer).setUint32(20, 971);
     expect(pngSize(png)).toEqual({ width: 1619, height: 971 });
   });
+
+  it("requires a project at registration and prints whatever is typed", () => {
+    const base = { givenName: "A", surname: "", email: "a@example.com", organisation: "" };
+    expect(validateRegistration({ ...base, homeProject: "" }, { requireProject: true }).errors.homeProject).toBeTruthy();
+    expect(validateRegistration({ ...base, homeProject: "  kubeflow " }, { requireProject: true }).data.homeProject).toBe("kubeflow");
+    expect(validateRegistration({ ...base, homeProject: "prometheus" }, { requireProject: true }).data.homeProject).toBe("Prometheus");
+    expect(validateRegistration({ ...base, homeProject: "x".repeat(31) }, { requireProject: true }).errors.homeProject).toBeTruthy();
+  });
 });

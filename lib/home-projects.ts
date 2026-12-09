@@ -1,8 +1,7 @@
 /**
- * "Project" printed on the passport, in place of a generic membership line: the cloud native
- * project the attendee works with, as a single name. Kubernetes when they don't pick one.
+ * "Project" printed on the passport: the cloud native project the attendee works with, typed by
+ * them at registration. These are only suggestions (and canonical spellings); any text is accepted.
  */
-export const DEFAULT_PROJECT = "Kubernetes";
 
 export const HOME_PROJECTS = [
   "Argo",

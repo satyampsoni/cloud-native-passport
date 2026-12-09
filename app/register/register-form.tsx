@@ -8,7 +8,7 @@ import { StickerView } from "@/components/sticker-view";
 import { warmBackground } from "@/lib/sticker/preview";
 import { DEFAULT_TEMPLATE } from "@/lib/sticker/default-template";
 import { istDateString } from "@/lib/dates";
-import { HOME_PROJECTS, DEFAULT_PROJECT } from "@/lib/home-projects";
+import { HOME_PROJECTS } from "@/lib/home-projects";
 import { preparePhoto } from "@/lib/halftone";
 import type { StickerData, StickerTemplate } from "@/lib/sticker/types";
 
@@ -59,7 +59,7 @@ function PassportPreview({
     placeOfIssue: "New Delhi",
     surname: values.surname,
     givenName: values.givenName,
-    membership: values.homeProject || DEFAULT_PROJECT,
+    membership: values.homeProject ?? "",
     issueDate: istDateString(),
     qrCode: qrCode ?? null,
   };
@@ -302,7 +302,7 @@ function RegisterFlow({ initial, onReset, persist }: { initial: RegistrationInpu
   // Check a field as soon as the attendee leaves it (only once something is typed).
   const check = (k: keyof RegistrationInput) => () => {
     if (!values[k]?.trim()) return;
-    const { errors: errs } = validateRegistration({ ...values });
+    const { errors: errs } = validateRegistration({ ...values }, { requireProject: true });
     setErrors((er) => ({ ...er, [k]: errs[k] }));
   };
 
@@ -337,7 +337,7 @@ function RegisterFlow({ initial, onReset, persist }: { initial: RegistrationInpu
 
   const onReview = (e: React.FormEvent) => {
     e.preventDefault();
-    const { data, errors: errs } = validateRegistration({ ...values });
+    const { data, errors: errs } = validateRegistration({ ...values }, { requireProject: true });
     setValues(data);
     setErrors(errs);
     if (Object.keys(errs).length === 0) {
@@ -378,7 +378,7 @@ function RegisterFlow({ initial, onReset, persist }: { initial: RegistrationInpu
       ["Given name", values.givenName],
       ["Surname", values.surname || "—"],
       ["Email", values.email],
-      ["Project", values.homeProject || DEFAULT_PROJECT],
+      ["Project", values.homeProject ?? ""],
     ];
     return (
       <div ref={topRef} className="step-in">
@@ -451,16 +451,15 @@ function RegisterFlow({ initial, onReset, persist }: { initial: RegistrationInpu
         <input id="surname" className="input" autoComplete="family-name" maxLength={LIMITS.name} value={values.surname} onChange={set("surname")} onBlur={check("surname")} enterKeyHint="next" aria-invalid={Boolean(errors.surname)} />
       </Field>
       <Field id="email" label="Email address" error={errors.email}>
-        <input id="email" type="email" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} className="input" autoComplete="email" placeholder="name@example.com" maxLength={LIMITS.email} value={values.email} onChange={set("email")} onBlur={check("email")} enterKeyHint="done" aria-invalid={Boolean(errors.email)} required />
+        <input id="email" type="email" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} className="input" autoComplete="email" placeholder="name@example.com" maxLength={LIMITS.email} value={values.email} onChange={set("email")} onBlur={check("email")} enterKeyHint="next" aria-invalid={Boolean(errors.email)} required />
       </Field>
-      <Field id="homeProject" label="Project" hint="The cloud native project you work with. It's printed on your passport." error={errors.homeProject}>
-        <select id="homeProject" className="input" value={values.homeProject || DEFAULT_PROJECT} onChange={set("homeProject")} aria-invalid={Boolean(errors.homeProject)}>
+      <Field id="homeProject" label="Project you work with" hint="One name, printed on your passport. Type your own or pick a suggestion." error={errors.homeProject}>
+        <input id="homeProject" list="project-suggestions" className="input" placeholder="e.g. Kubernetes" autoCapitalize="words" autoComplete="off" maxLength={LIMITS.project} value={values.homeProject ?? ""} onChange={set("homeProject")} onBlur={check("homeProject")} enterKeyHint="done" aria-invalid={Boolean(errors.homeProject)} required />
+        <datalist id="project-suggestions">
           {HOME_PROJECTS.map((p) => (
-            <option key={p} value={p}>
-              {p}
-            </option>
+            <option key={p} value={p} />
           ))}
-        </select>
+        </datalist>
       </Field>
 
       <div>

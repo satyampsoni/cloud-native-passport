@@ -5,13 +5,13 @@ export interface RegistrationInput {
   surname: string;
   email: string;
   organisation: string;
-  /** Printed on the passport (see lib/home-projects). Empty: not chosen (registration) or unchanged (edit). */
+  /** The project the attendee works with, printed on the passport (required at registration). */
   homeProject?: string;
 }
 
 export type FieldErrors = Partial<Record<keyof RegistrationInput | "photo" | "form", string>>;
 
-export const LIMITS = { name: 80, email: 254, organisation: 120 } as const;
+export const LIMITS = { name: 80, email: 254, organisation: 120, project: 30 } as const;
 
 /** Trim, collapse internal whitespace and NFC-normalise, without changing spelling or case. */
 export function cleanText(value: unknown): string {
@@ -31,7 +31,7 @@ export function normaliseEmail(email: string): string {
 // Pragmatic check: something@domain.tld, no spaces. Real verification is out of scope.
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
-export function validateRegistration(raw: Record<string, unknown>): {
+export function validateRegistration(raw: Record<string, unknown>, opts: { requireProject?: boolean } = {}): {
   data: RegistrationInput;
   errors: FieldErrors;
 } {
@@ -48,11 +48,10 @@ export function validateRegistration(raw: Record<string, unknown>): {
   if (data.surname.length > LIMITS.name) errors.surname = `Use at most ${LIMITS.name} characters.`;
   if (!data.email) errors.email = "Enter your email address.";
   else if (data.email.length > LIMITS.email || !EMAIL_RE.test(data.email)) errors.email = "Enter a valid email address.";
-  if (data.homeProject) {
-    const known = canonicalHomeProject(data.homeProject);
-    if (known) data.homeProject = known;
-    else errors.homeProject = "Choose a project from the list.";
-  }
+  // Whatever the attendee writes is printed; known projects just get their usual spelling.
+  if (data.homeProject) data.homeProject = canonicalHomeProject(data.homeProject) ?? data.homeProject;
+  if (opts.requireProject && !data.homeProject) errors.homeProject = "Enter the project you work with.";
+  else if ((data.homeProject ?? "").length > LIMITS.project) errors.homeProject = `Use at most ${LIMITS.project} characters.`;
   if (data.organisation.length > LIMITS.organisation)
     errors.organisation = `Use at most ${LIMITS.organisation} characters.`;
   return { data, errors };

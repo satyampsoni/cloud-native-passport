@@ -154,7 +154,7 @@ export async function updateAttendeeAction(attendeeId: string, _prev: EditState,
   if (!UUID.test(attendeeId)) return { errors: { form: "Unknown attendee." } };
   const raw = Object.fromEntries(["givenName", "surname", "email", "organisation", "homeProject"].map((k) => [k, form.get(k)]));
   const values = Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, typeof v === "string" ? v : ""]));
-  const { data, errors } = validateRegistration(raw);
+  const { data, errors } = validateRegistration(raw, { requireProject: true });
 
   const photoAction = form.get("photoAction");
   let photo = null;
