@@ -2,34 +2,72 @@
 import { DEFAULT_TEMPLATE } from "@/lib/sticker/default-template";
 
 /**
- * Turns a photo into a black-and-white halftone: one black dot per grid cell, sized by how dark
- * that part of the photo is. Printers lay down black dots on white far faster than a full-colour
- * photo, and the result still reads as a portrait at sticker size.
+ * Turns a photo into pure black dots on white (Atkinson error-diffusion dithering), one pixel per
+ * printer dot at 600 dpi. Printers lay down black dots far faster than a full-colour photo, and
+ * dithering at print resolution keeps faces sharp where a coarse halftone screen turns them to mush.
  */
 const FRAME = DEFAULT_TEMPLATE.photo;
-/** Output width in pixels (about 700 dpi across the photo frame). */
-const OUT_W = 480;
-const OUT_H = Math.round((OUT_W * FRAME.height) / FRAME.width);
-/** Distance between dot centres, in output pixels (about 0.33 mm on the sticker). */
-const CELL = 9;
-/** Classic print screen angle: rows of dots at 45° are less noticeable than a square grid. */
-const ANGLE = Math.PI / 4;
+const DPI = 600;
+const OUT_W = Math.round((FRAME.width / 25.4) * DPI);
+const OUT_H = Math.round((FRAME.height / 25.4) * DPI);
 
-export async function halftonePhoto(source: CanvasImageSource, width: number, height: number): Promise<Blob> {
-  // 1. Centre-crop to the sticker's photo frame and read the pixels.
+/** Downscale in halving steps: one big drawImage jump aliases badly in some browsers. */
+function cropAndScale(source: CanvasImageSource, width: number, height: number): CanvasImageSource {
   const scale = Math.max(OUT_W / width, OUT_H / height);
   const sw = OUT_W / scale;
   const sh = OUT_H / scale;
-  const src = document.createElement("canvas");
-  src.width = OUT_W;
-  src.height = OUT_H;
-  const sctx = src.getContext("2d", { willReadFrequently: true })!;
-  sctx.fillStyle = "#FFFFFF";
-  sctx.fillRect(0, 0, OUT_W, OUT_H);
-  sctx.drawImage(source, (width - sw) / 2, (height - sh) / 2, sw, sh, 0, 0, OUT_W, OUT_H);
-  const px = sctx.getImageData(0, 0, OUT_W, OUT_H).data;
+  let cur: CanvasImageSource = source;
+  let cx = (width - sw) / 2, cy = (height - sh) / 2, cw = sw, ch = sh;
+  while (cw / 2 >= OUT_W * 1.5) {
+    const c = document.createElement("canvas");
+    c.width = Math.round(cw / 2);
+    c.height = Math.round(ch / 2);
+    const ctx = c.getContext("2d")!;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(cur, cx, cy, cw, ch, 0, 0, c.width, c.height);
+    cur = c;
+    cx = 0; cy = 0; cw = c.width; ch = c.height;
+  }
+  const out = document.createElement("canvas");
+  out.width = OUT_W;
+  out.height = OUT_H;
+  const ctx = out.getContext("2d", { willReadFrequently: true })!;
+  ctx.fillStyle = "#FFFFFF";
+  ctx.fillRect(0, 0, OUT_W, OUT_H);
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(cur, cx, cy, cw, ch, 0, 0, OUT_W, OUT_H);
+  return out;
+}
 
-  // 2. Luminance, stretched so the darkest and lightest 1% become black and white (phone photos are often flat).
+/** Separable box blur (radius r) used for the unsharp mask. */
+function boxBlur(src: Float32Array, w: number, h: number, r: number): Float32Array {
+  const tmp = new Float32Array(src.length);
+  const out = new Float32Array(src.length);
+  const n = 2 * r + 1;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      let s = 0;
+      for (let k = -r; k <= r; k++) s += src[y * w + Math.min(w - 1, Math.max(0, x + k))];
+      tmp[y * w + x] = s / n;
+    }
+  }
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      let s = 0;
+      for (let k = -r; k <= r; k++) s += tmp[Math.min(h - 1, Math.max(0, y + k)) * w + x];
+      out[y * w + x] = s / n;
+    }
+  }
+  return out;
+}
+
+export async function halftonePhoto(source: CanvasImageSource, width: number, height: number): Promise<Blob> {
+  const canvas = cropAndScale(source, width, height) as HTMLCanvasElement;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
+  const img = ctx.getImageData(0, 0, OUT_W, OUT_H);
+  const px = img.data;
+
+  // Luminance, stretched so the darkest and lightest 1% become black and white (phone photos are often flat).
   const lum = new Float32Array(OUT_W * OUT_H);
   const hist = new Uint32Array(256);
   for (let i = 0; i < lum.length; i++) {
@@ -45,53 +83,36 @@ export async function halftonePhoto(source: CanvasImageSource, width: number, he
   const lo = pct(0.01);
   const hi = Math.max(lo + 1, pct(0.99));
 
-  // 3. Summed-area table so each cell's average brightness is O(1).
-  const W1 = OUT_W + 1;
-  const sat = new Float64Array(W1 * (OUT_H + 1));
+  // Unsharp mask so eyes, hair and edges survive the dithering.
+  const blur = boxBlur(lum, OUT_W, OUT_H, 2);
+  const v = new Float32Array(lum.length);
+  for (let i = 0; i < lum.length; i++) {
+    const sharp = lum[i] + 0.8 * (lum[i] - blur[i]);
+    v[i] = Math.min(1, Math.max(0, (sharp - lo) / (hi - lo)));
+  }
+
+  // Atkinson dithering: spreads 3/4 of the error, which keeps highlights (skin) clean and edges crisp.
   for (let y = 0; y < OUT_H; y++) {
-    let row = 0;
     for (let x = 0; x < OUT_W; x++) {
-      row += lum[y * OUT_W + x];
-      sat[(y + 1) * W1 + x + 1] = sat[y * W1 + x + 1] + row;
+      const i = y * OUT_W + x;
+      const on = v[i] < 0.5 ? 0 : 1;
+      const e = (v[i] - on) / 8;
+      if (x + 1 < OUT_W) v[i + 1] += e;
+      if (x + 2 < OUT_W) v[i + 2] += e;
+      if (y + 1 < OUT_H) {
+        if (x > 0) v[i + OUT_W - 1] += e;
+        v[i + OUT_W] += e;
+        if (x + 1 < OUT_W) v[i + OUT_W + 1] += e;
+      }
+      if (y + 2 < OUT_H) v[i + 2 * OUT_W] += e;
+      const c = on * 255;
+      px[i * 4] = px[i * 4 + 1] = px[i * 4 + 2] = c;
+      px[i * 4 + 3] = 255;
     }
   }
-  const boxMean = (cx: number, cy: number) => {
-    const h = CELL / 2;
-    const x0 = Math.max(0, Math.floor(cx - h)), x1 = Math.min(OUT_W, Math.ceil(cx + h));
-    const y0 = Math.max(0, Math.floor(cy - h)), y1 = Math.min(OUT_H, Math.ceil(cy + h));
-    if (x1 <= x0 || y1 <= y0) return 255;
-    const sum = sat[y1 * W1 + x1] - sat[y0 * W1 + x1] - sat[y1 * W1 + x0] + sat[y0 * W1 + x0];
-    return sum / ((x1 - x0) * (y1 - y0));
-  };
+  ctx.putImageData(img, 0, 0);
 
-  // 4. Draw a dot per cell on a rotated grid; dot area matches the darkness of the cell.
-  const out = document.createElement("canvas");
-  out.width = OUT_W;
-  out.height = OUT_H;
-  const ctx = out.getContext("2d")!;
-  ctx.fillStyle = "#FFFFFF";
-  ctx.fillRect(0, 0, OUT_W, OUT_H);
-  ctx.fillStyle = "#000000";
-  const cos = Math.cos(ANGLE), sin = Math.sin(ANGLE);
-  const reach = Math.ceil(Math.hypot(OUT_W, OUT_H) / CELL / 2) + 1;
-  const mx = OUT_W / 2, my = OUT_H / 2;
-  ctx.beginPath();
-  for (let j = -reach; j <= reach; j++) {
-    for (let i = -reach; i <= reach; i++) {
-      const cx = mx + (i * cos - j * sin) * CELL;
-      const cy = my + (i * sin + j * cos) * CELL;
-      if (cx < -CELL || cy < -CELL || cx > OUT_W + CELL || cy > OUT_H + CELL) continue;
-      const t = Math.min(1, Math.max(0, (boxMean(cx, cy) - lo) / (hi - lo)));
-      const dark = Math.pow(1 - t, 1.15); // keep highlights (skin) clean
-      const r = CELL * Math.sqrt(dark / Math.PI) * 1.08;
-      if (r < 0.6) continue;
-      ctx.moveTo(cx + r, cy);
-      ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    }
-  }
-  ctx.fill();
-
-  const blob = await new Promise<Blob | null>((r) => out.toBlob(r, "image/png"));
+  const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/png"));
   if (!blob) throw new Error("Could not process that image.");
   return blob;
 }
