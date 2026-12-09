@@ -96,7 +96,7 @@ describe("sticker rendering", () => {
 
   it("populates every value", () => {
     const svg = render();
-    for (const v of ["DELK8S000142", "New Delhi", "SONI", "SATYAM", "Kubernetes", "08", "12", "2026"]) {
+    for (const v of ["DELK8S000142", "New Delhi", "SONI", "SATYAM", "KUBERNETES", "08", "12", "2026"]) {
       expect(textEl(svg, v), v).not.toBeNull();
     }
   });
