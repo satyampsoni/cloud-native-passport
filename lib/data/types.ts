@@ -1,3 +1,4 @@
+import type { ContributionKind } from "@/lib/contributions";
 import type { PrintMode, StickerData, StickerTemplate, StoredTemplate } from "@/lib/sticker/types";
 import type { RegistrationInput } from "@/lib/validation";
 import type { ImageType } from "@/lib/images";
@@ -80,6 +81,44 @@ export interface EventAttendee {
 
 export type AddToEventResult = "added" | "already" | "not-found";
 
+export interface ContributionInput {
+  kind: ContributionKind;
+  url: string;
+  /** Canonical form used to reject the same link twice. */
+  key: string;
+}
+
+export type SubmitContributionsResult =
+  | { result: "ok"; added: number; duplicates: number; givenName: string }
+  | { result: "not-found" }
+  | { result: "unavailable" };
+
+export interface ContributionRow {
+  id: string;
+  attendeeId: string;
+  name: string;
+  passportNumber: string;
+  kind: ContributionKind;
+  url: string;
+  createdAt: string;
+}
+
+export interface LeaderRow {
+  attendeeId: string;
+  name: string;
+  passportNumber: string;
+  contributions: number;
+  byKind: Partial<Record<ContributionKind, number>>;
+  events: number;
+}
+
+export interface CommunityStats {
+  /** Everyone with at least one contribution or check-in. */
+  people: LeaderRow[];
+  recent: ContributionRow[];
+  totals: { contributions: number; contributors: number; checkIns: number; events: number };
+}
+
 export interface PhotoUpload {
   bytes: Uint8Array;
   type: ImageType;
@@ -91,6 +130,8 @@ export type RegisterResult =
 
 export interface PublicRepo {
   register(input: RegistrationInput, photo: PhotoUpload | null): Promise<RegisterResult>;
+  /** An attendee adds links to things they published, identified by passport number and email. */
+  submitContributions(passportNumber: string, email: string, links: ContributionInput[]): Promise<SubmitContributionsResult>;
   /** The active sticker layout (no attendee data), for the attendee's preview before registering. */
   getTemplate(): Promise<StoredTemplate>;
 }
@@ -148,6 +189,8 @@ export interface AdminRepo {
   eventAttendees(eventId: string): Promise<EventAttendee[]>;
   addToEvent(attendeeId: string, eventId: string): Promise<AddToEventResult>;
   removeFromEvent(attendeeId: string, eventId: string): Promise<boolean>;
+  communityStats(): Promise<CommunityStats>;
+  deleteContribution(id: string): Promise<boolean>;
 }
 
 export function stickerDataFromRow(row: DirectoryRow): StickerData {

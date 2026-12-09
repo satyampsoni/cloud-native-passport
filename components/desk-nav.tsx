@@ -7,13 +7,14 @@ const LINKS = [
   { href: "/admin", label: "Desk" },
   { href: "/admin/scan", label: "Scan" },
   { href: "/admin/events", label: "Events" },
+  { href: "/admin/community", label: "Community" },
   { href: "/admin/prints", label: "Print history" },
   { href: "/admin/template", label: "Template" },
   { href: "/admin/qr", label: "QR code" },
 ] as const;
 
 /** Phones get the on-the-floor tools only; print history and the registration QR stay on the desktop. */
-const MOBILE_MORE = LINKS.filter((l) => l.href === "/admin/template");
+const MOBILE_MORE = LINKS.filter((l) => l.href === "/admin/template" || l.href === "/admin/community");
 
 const isActive = (href: string, path: string) =>
   href === "/admin" ? path === "/admin" || path.startsWith("/admin/attendees") : path.startsWith(href);
@@ -55,7 +56,7 @@ export function MobileTabBar({ signOut, demo }: { signOut: () => Promise<void>; 
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const sheet = useRef<HTMLDivElement>(null);
-  const moreActive = path.startsWith("/admin/template");
+  const moreActive = MOBILE_MORE.some((l) => path.startsWith(l.href));
 
   useEffect(() => setOpen(false), [path]); // eslint-disable-line react-hooks/set-state-in-effect -- close the sheet after navigating
   useEffect(() => {

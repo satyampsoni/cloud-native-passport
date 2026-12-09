@@ -13,9 +13,10 @@ export default function Home() {
         <Link href="/register" className="btn-primary h-11 px-6">Get your passport</Link>
         <Link href="/admin" className="btn-secondary h-11 px-5">Organiser desk</Link>
       </div>
-      <Link href="/guide" className="enter enter-3 mt-6 text-sm font-medium text-brand-600 underline-offset-4 hover:underline">
-        How the passport works
-      </Link>
+      <p className="enter enter-3 mt-6 flex gap-4 text-sm font-medium">
+        <Link href="/guide" className="text-brand-600 underline-offset-4 hover:underline">How the passport works</Link>
+        <Link href="/contribute" className="text-brand-600 underline-offset-4 hover:underline">Share your links</Link>
+      </p>
     </main>
   );
 }

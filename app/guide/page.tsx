@@ -1,219 +1,175 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BrandLockup } from "@/components/brand";
+import { FEEDBACK_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "How the passport works",
-  description: "Collect stamps, share your meetup stories and unlock levels with the Cloud Native New Delhi Community Passport.",
+  description: "Collect stamps at Cloud Native New Delhi meetups, share your experience and grow with the community.",
 };
 
-const UPDATED = "9 December 2026";
+const CODE_OF_CONDUCT = "https://github.com/cncf/foundation/blob/main/code-of-conduct.md";
 
-const STEPS = [
-  {
-    title: "Show up",
-    body: "Bring your passport to Cloud Native New Delhi meetups. The desk scans it and adds a stamp for every event you attend in person.",
-  },
-  {
-    title: "Share the story",
-    body: "Write a LinkedIn post, record a short video or publish a blog post about the meetup: a talk that stayed with you, something you learned, the people you met and how it felt to be in the room.",
-  },
-  {
-    title: "Grow with the community",
-    body: "Stamps and stories add up. As they do, your passport moves to a new level, and each level opens up more of what the community has to offer.",
-  },
+const STORIES = [
+  { label: "Blog post", d: "M5 4h10l4 4v12H5zM14 4v5h5M8 13h8M8 17h5" },
+  { label: "Video", d: "M4 6h12v12H4zM16 10l4-2v8l-4-2" },
+  { label: "LinkedIn post", d: "M5 9v10M5 5v.01M10 19v-6a3 3 0 0 1 6 0v6M10 10v9" },
+  { label: "X / Twitter post", d: "M5 5l14 14M19 5L5 19" },
 ];
 
 const LEVELS = [
-  {
-    name: "Sandbox",
-    tag: "Where every journey starts",
-    body: "Your passport is issued and your first stamp is in. Welcome to the community.",
-  },
-  {
-    name: "Incubating",
-    tag: "A regular face",
-    body: "You keep coming back, and you have started sharing your meetup experiences publicly. Reached through a set number of stamps together with published contributions.",
-  },
-  {
-    name: "Graduated",
-    tag: "A voice of the community",
-    body: "Consistent attendance and a body of shared work across formats: posts, videos and writing that bring new people to the community.",
-  },
+  { name: "Sandbox", line: "Your first stamp. Welcome in." },
+  { name: "Incubating", line: "You keep coming back and sharing." },
+  { name: "Graduated", line: "A familiar face and a voice of the community." },
 ];
 
-const CONTENT_RULES = [
-  "It is about a Cloud Native New Delhi meetup you attended and were stamped at.",
-  "It is your own work, in your own words, and reflects your genuine experience.",
-  "It is public: a LinkedIn post or video, a YouTube video, or a blog post on a public platform (your own site, Medium, Dev.to, Hashnode and similar).",
-  "It tags the Cloud Native New Delhi community and uses the event hashtag shared at the meetup.",
-  "It respects others: ask before featuring someone by name or face, and leave out anything shared in confidence.",
-  "Each piece counts once, for one event. Reposts, edits of the same piece and cross-posts of the same text count as one.",
+const SHARE = [
+  "Write about a meetup you attended: a talk you liked, what you learned, who you met.",
+  "Post it as a blog, a video, or on LinkedIn or X.",
+  "Tag Cloud Native New Delhi so we can cheer you on.",
+  "Add the links to your passport with your passport number.",
 ];
 
-const TERMS: { title: string; body: string[] }[] = [
-  {
-    title: "About the programme",
-    body: [
-      "The Community Passport (the \"Passport\") is a free, voluntary recognition programme run by the volunteer organising team of Cloud Native New Delhi (the \"Organisers\"), a Cloud Native Community Group. By registering for or using a Passport you agree to these terms.",
-    ],
-  },
-  {
-    title: "No entitlement to attend events",
-    body: [
-      "Holding a Passport, at any level, does not reserve a place at, guarantee acceptance to, or give priority for any future event. Every event has its own registration, capacity and selection, decided by the Organisers.",
-    ],
-  },
-  {
-    title: "Eligibility and issue",
-    body: [
-      "One Passport is issued per person, using accurate details. A Passport is personal and may not be shared, transferred or used by anyone else, including its QR code.",
-      "The Organisers may decline to issue, or may withdraw, a Passport at their discretion.",
-    ],
-  },
-  {
-    title: "Stamps",
-    body: [
-      "A stamp is recorded only for verified, in-person attendance, scanned by the Organisers at the event. Stamps are not added retrospectively except at the Organisers' discretion, and the Organisers' attendance record is final.",
-    ],
-  },
-  {
-    title: "Contributions",
-    body: [
-      "Posts, videos and blog posts count towards a level only if they meet the content guidelines on this page. The Organisers decide whether a contribution qualifies and may ask you to show that it is yours.",
-      "You keep ownership of everything you create. By submitting a link, you allow the community to share, link to or quote it, with credit to you, on its own channels.",
-    ],
-  },
-  {
-    title: "Levels and benefits",
-    body: [
-      "The criteria for each level, and the benefits attached to it, are set by the Organisers. They may be shared only with members who reach that level, and they may change over time.",
-      "Benefits are offered subject to availability, may be limited in number or time, have no cash value, and cannot be transferred, exchanged or sold. Benefits provided by partners or sponsors are also subject to their own terms.",
-    ],
-  },
-  {
-    title: "Conduct and fair play",
-    body: [
-      "Participation is subject to the CNCF Code of Conduct at every event and in every contribution.",
-      "Misleading or copied content, purchased or artificial engagement, sharing a Passport, or any attempt to game the programme may lead to removal of stamps, levels and benefits, or of the Passport itself.",
-    ],
-  },
-  {
-    title: "Your information",
-    body: [
-      "Your registration details, photo, project, attendance and submitted links are used only to run the Passport programme and are visible only to the Organisers. You can ask at the passport desk for your Passport and its data to be deleted.",
-    ],
-  },
-  {
-    title: "Changes and decisions",
-    body: [
-      "The Organisers may change, pause or end the programme, its levels or its benefits at any time. Updated terms are published on this page, and continuing to use your Passport means you accept them.",
-      "The Passport creates no contract of employment, sponsorship or endorsement. To the extent permitted by law, the Organisers are not liable for any loss arising from the programme. All decisions of the Organisers about the programme are final.",
-    ],
-  },
+const GOOD_TO_KNOW: React.ReactNode[] = [
+  "The passport is a community initiative, run by volunteers of Cloud Native New Delhi to celebrate the people who keep showing up.",
+  "It doesn't reserve a seat. Each event has its own registration.",
+  "Stamps are for meetups you attend in person.",
+  "Levels and perks are a thank-you from the community. They depend on what the organisers can offer and may change as we grow.",
+  "Share your own experience, in your own words. One post counts once.",
+  <>
+    Be kind and follow the{" "}
+    <a href={CODE_OF_CONDUCT} target="_blank" rel="noopener noreferrer" className="font-medium text-brand-700 underline underline-offset-2">
+      CNCF Code of Conduct
+    </a>
+    , at events and online.
+  </>,
+  "Your details are only seen by the organising team. Ask at the desk any time to have them removed.",
 ];
+
+function Stamp({ filled, i }: { filled: boolean; i: number }) {
+  return filled ? (
+    <span
+      className="flex aspect-square items-center justify-center rounded-full border-2 border-dashed border-brand-600/70 bg-brand-50 text-[9px] font-bold tracking-wider text-brand-700"
+      style={{ transform: `rotate(${[-12, 8, -4][i % 3]}deg)` }}
+    >
+      MEETUP
+    </span>
+  ) : (
+    <span className="aspect-square rounded-full border-2 border-dashed border-line" />
+  );
+}
 
 export default function GuidePage() {
   return (
-    <div className="flex flex-1 flex-col bg-gradient-to-b from-brand-50 via-white to-white">
+    <div className="app-shell flex flex-1 flex-col bg-gradient-to-b from-brand-50 via-white to-white">
       <main className="mx-auto w-full max-w-2xl flex-1 px-5 pt-[calc(env(safe-area-inset-top)+2rem)] pb-[calc(env(safe-area-inset-bottom)+4rem)] sm:pt-12">
         <header className="enter text-center">
           <Link href="/" aria-label="Home">
             <BrandLockup width={120} className="mx-auto h-auto" />
           </Link>
-          <p className="mt-6 text-xs font-semibold tracking-[0.18em] text-brand-700 uppercase">Community Passport</p>
-          <h1 className="mt-2 text-[28px] font-semibold tracking-tight sm:text-[32px]">Every meetup leaves a mark</h1>
+          <p className="mt-6 text-xs font-semibold tracking-[0.18em] text-brand-700 uppercase">A community initiative</p>
+          <h1 className="mt-2 text-[30px] font-semibold tracking-tight sm:text-[36px]">Show up. Share. Grow together.</h1>
           <p className="mx-auto mt-3 max-w-lg text-[15px] leading-relaxed text-muted">
-            Your passport is a record of the time you spend with Cloud Native New Delhi. Each meetup adds a stamp, each
-            story you share adds to your journey, and the further you go, the more the community opens up to you.
+            Your Community Passport keeps track of the meetups you come to and the stories you share about them. The more
+            you take part, the more the community has to give back.
           </p>
         </header>
 
-        <section className="enter enter-1 mt-10" aria-labelledby="how">
-          <h2 id="how" className="text-lg font-semibold">How it works</h2>
-          <ol className="mt-4 grid gap-3 sm:grid-cols-3">
-            {STEPS.map((s, i) => (
-              <li key={s.title} className="card p-4">
-                <span className="flex size-7 items-center justify-center rounded-full bg-brand-600 text-sm font-semibold text-white">{i + 1}</span>
-                <h3 className="mt-3 font-semibold">{s.title}</h3>
-                <p className="mt-1 text-sm leading-relaxed text-muted">{s.body}</p>
-              </li>
-            ))}
-          </ol>
+        {/* The passport, as an open booklet: stamps on the left, stories on the right. */}
+        <section className="enter enter-1 mt-10" aria-label="How it works">
+          <div className="grid overflow-hidden rounded-3xl border border-navy/10 bg-white shadow-[0_20px_50px_-24px_rgba(11,31,58,0.35)] sm:grid-cols-2">
+            <div className="p-6 sm:border-r sm:border-dashed sm:border-line">
+              <p className="text-[11px] font-semibold tracking-[0.16em] text-muted uppercase">Page 1 · Stamps</p>
+              <h2 className="mt-1 text-lg font-semibold">Come to meetups</h2>
+              <p className="mt-1 text-sm leading-relaxed text-muted">The desk scans your passport and adds a stamp for every meetup you attend.</p>
+              <div className="mt-5 grid grid-cols-3 gap-3">
+                {Array.from({ length: 6 }, (_, i) => (
+                  <Stamp key={i} filled={i < 3} i={i} />
+                ))}
+              </div>
+            </div>
+            <div className="border-t border-dashed border-line bg-paper/50 p-6 sm:border-t-0">
+              <p className="text-[11px] font-semibold tracking-[0.16em] text-muted uppercase">Page 2 · Stories</p>
+              <h2 className="mt-1 text-lg font-semibold">Share the experience</h2>
+              <p className="mt-1 text-sm leading-relaxed text-muted">Tell others what it was like, and add the links to your passport.</p>
+              <ul className="mt-5 grid grid-cols-2 gap-2">
+                {STORIES.map((s) => (
+                  <li key={s.label} className="flex items-center gap-2 rounded-xl bg-white px-3 py-2.5 text-sm font-medium ring-1 ring-line">
+                    <svg viewBox="0 0 24 24" className="size-4 shrink-0 text-brand-600" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                      <path d={s.d} />
+                    </svg>
+                    {s.label}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
         </section>
 
-        <section className="enter enter-2 mt-10" aria-labelledby="levels">
-          <h2 id="levels" className="text-lg font-semibold">Levels</h2>
-          <p className="mt-1 text-sm leading-relaxed text-muted">
-            Named after the stages a CNCF project grows through. Each level brings recognition and benefits that grow with
-            it; what they are is shared with members as they reach each one.
+        <section className="enter enter-2 mt-12" aria-labelledby="levels">
+          <h2 id="levels" className="text-center text-lg font-semibold">Grow through the levels</h2>
+          <p className="mx-auto mt-1 max-w-md text-center text-sm leading-relaxed text-muted">
+            Stamps and stories add up. Each level comes with a little thank-you from the community, revealed when you get there.
           </p>
-          <ol className="mt-4 space-y-3">
+          <ol className="relative mt-8 grid gap-6 sm:grid-cols-3 sm:gap-4">
+            <span className="absolute top-6 right-[16%] left-[16%] hidden h-0.5 bg-gradient-to-r from-brand-200 via-brand-500 to-navy sm:block" aria-hidden />
             {LEVELS.map((l, i) => (
-              <li key={l.name} className="card flex gap-4 p-4">
+              <li key={l.name} className="relative flex items-center gap-4 sm:flex-col sm:text-center">
                 <span
-                  className="flex size-10 shrink-0 items-center justify-center rounded-xl text-sm font-bold text-white"
-                  style={{ background: ["#5B8DEF", "#0072E5", "#0B1F3A"][i] }}
-                  aria-hidden
+                  className="relative flex size-12 shrink-0 items-center justify-center rounded-full text-base font-bold text-white ring-4 ring-white"
+                  style={{ background: ["#7FA8F5", "#0072E5", "#0B1F3A"][i] }}
                 >
                   {i + 1}
                 </span>
                 <div>
-                  <h3 className="font-semibold">
-                    {l.name} <span className="font-normal text-muted">· {l.tag}</span>
-                  </h3>
-                  <p className="mt-1 text-sm leading-relaxed text-muted">{l.body}</p>
+                  <p className="font-semibold">{l.name}</p>
+                  <p className="mt-0.5 text-sm text-muted">{l.line}</p>
                 </div>
               </li>
             ))}
-            <li className="rounded-xl border border-dashed border-line p-4 text-sm leading-relaxed text-muted">
-              <span className="font-semibold text-navy">And beyond.</span> More levels and benefits are added as the
-              community grows, for members who keep showing up and sharing.
-            </li>
           </ol>
+          <p className="mt-6 text-center text-sm text-muted">…and more to come as the community grows.</p>
         </section>
 
-        <section className="enter enter-3 mt-10" aria-labelledby="share">
-          <h2 id="share" className="text-lg font-semibold">Sharing that counts</h2>
-          <p className="mt-1 text-sm leading-relaxed text-muted">
-            The community grows when people hear about it from someone who was there. A post, video or blog post counts
-            towards your level when:
-          </p>
+        <section className="enter enter-3 mt-12 rounded-3xl bg-navy p-6 text-white sm:p-8" aria-labelledby="share">
+          <h2 id="share" className="text-lg font-semibold">Share your story</h2>
           <ul className="mt-4 space-y-2.5">
-            {CONTENT_RULES.map((r) => (
-              <li key={r} className="flex gap-3 text-sm leading-relaxed">
-                <svg viewBox="0 0 20 20" className="mt-0.5 size-4 shrink-0 text-brand-600" fill="currentColor" aria-hidden>
-                  <path fillRule="evenodd" d="M16.7 5.3a1 1 0 0 1 0 1.4l-8 8a1 1 0 0 1-1.4 0l-4-4a1 1 0 1 1 1.4-1.4L8 12.6l7.3-7.3a1 1 0 0 1 1.4 0Z" clipRule="evenodd" />
-                </svg>
-                <span>{r}</span>
+            {SHARE.map((s) => (
+              <li key={s} className="flex gap-3 text-sm leading-relaxed text-white/85">
+                <span className="mt-2 size-1.5 shrink-0 rounded-full bg-brand-200" aria-hidden />
+                {s}
               </li>
             ))}
           </ul>
-          <p className="mt-4 rounded-xl bg-brand-50 px-4 py-3 text-sm leading-relaxed text-navy">
-            Share the links with the organising team at the passport desk, or through the channel announced at the
-            meetup, so they can be added to your passport.
+          <Link href="/contribute" className="mt-6 inline-flex h-11 items-center rounded-lg bg-white px-5 text-sm font-semibold text-navy hover:bg-brand-50">
+            Add your links
+          </Link>
+        </section>
+
+        <section className="mt-12" aria-labelledby="know">
+          <h2 id="know" className="text-lg font-semibold">Good to know</h2>
+          <ul className="mt-4 space-y-3">
+            {GOOD_TO_KNOW.map((t, i) => (
+              <li key={i} className="flex gap-3 text-sm leading-relaxed text-muted">
+                <svg viewBox="0 0 20 20" className="mt-0.5 size-4 shrink-0 text-brand-600" fill="currentColor" aria-hidden>
+                  <path fillRule="evenodd" d="M16.7 5.3a1 1 0 0 1 0 1.4l-8 8a1 1 0 0 1-1.4 0l-4-4a1 1 0 1 1 1.4-1.4L8 12.6l7.3-7.3a1 1 0 0 1 1.4 0Z" clipRule="evenodd" />
+                </svg>
+                <span>{t}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-6 text-sm text-muted">
+            This is an open, evolving initiative. Ideas to make it better?{" "}
+            <a href={FEEDBACK_URL} target="_blank" rel="noopener noreferrer" className="font-medium text-brand-700 underline underline-offset-2">
+              Open an issue on GitHub
+            </a>
+            .
           </p>
         </section>
 
-        <section className="mt-12 border-t border-line pt-8" aria-labelledby="terms">
-          <h2 id="terms" className="text-lg font-semibold">Terms and conditions</h2>
-          <p className="mt-1 text-xs text-muted">Last updated {UPDATED}</p>
-          <ol className="mt-5 space-y-5">
-            {TERMS.map((t, i) => (
-              <li key={t.title}>
-                <h3 className="text-sm font-semibold">
-                  {i + 1}. {t.title}
-                </h3>
-                {t.body.map((p) => (
-                  <p key={p} className="mt-1.5 text-sm leading-relaxed text-muted">{p}</p>
-                ))}
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        <div className="mt-10 text-center">
+        <div className="mt-10 flex flex-wrap justify-center gap-3">
           <Link href="/register" className="btn-primary h-11 px-6">Get your passport</Link>
+          <Link href="/contribute" className="btn-secondary h-11 px-6">Add your links</Link>
         </div>
       </main>
     </div>

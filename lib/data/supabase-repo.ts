@@ -5,6 +5,8 @@ import { normaliseTemplate } from "@/lib/sticker/validate";
 import type { StickerTemplate, StoredTemplate } from "@/lib/sticker/types";
 import type { RegistrationInput } from "@/lib/validation";
 import { normaliseEmail } from "@/lib/validation";
+import type { ContributionKind } from "@/lib/contributions";
+import { buildCommunityStats } from "./community";
 import type {
   AdminRepo,
   CreatePrintJobsResult,
@@ -109,6 +111,23 @@ export function supabasePublicRepo(service: SupabaseClient): PublicRepo {
         surname: input.surname,
         photoSaved,
       };
+    },
+
+    async submitContributions(passportNumber, email, links) {
+      const { data: who, error } = await service
+        .from("attendee_directory")
+        .select("attendee_id, given_name, email")
+        .eq("passport_number", passportNumber)
+        .maybeSingle();
+      if (error) fail("look up passport", error);
+      // Same answer whether the number or the email is wrong, so neither can be probed.
+      if (!who || normaliseEmail(who.email as string) !== normaliseEmail(email)) return { result: "not-found" };
+      const rows = links.map((l) => ({ attendee_id: who.attendee_id, kind: l.kind, url: l.url, url_key: l.key }));
+      const { data, error: ie } = await service.from("contributions").upsert(rows, { onConflict: "url_key", ignoreDuplicates: true }).select("id");
+      if (missingTable(ie)) return { result: "unavailable" };
+      if (ie) fail("save contributions", ie);
+      const added = data?.length ?? 0;
+      return { result: "ok", added, duplicates: links.length - added, givenName: who.given_name as string };
     },
   };
 }
@@ -462,6 +481,36 @@ export function supabaseAdminRepo(db: SupabaseClient): AdminRepo {
       if (error.code === "23505") return "already";
       if (error.code === "23503") return "not-found";
       fail("add attendee to event", error);
+    },
+
+    async communityStats() {
+      const [c, a, ev, dir] = await Promise.all([
+        db.from("contributions").select("id, attendee_id, kind, url, created_at").order("created_at", { ascending: false }),
+        db.from("event_attendees").select("attendee_id"),
+        db.from("events").select("id", { count: "exact", head: true }),
+        db.from("attendee_directory").select("attendee_id, given_name, surname, passport_number"),
+      ]);
+      if (c.error && !missingTable(c.error)) fail("load contributions", c.error);
+      if (a.error && !missingTable(a.error)) fail("load attendance", a.error);
+      if (dir.error) fail("load attendees", dir.error);
+      const people = new Map(
+        (dir.data as Row[]).map((r) => [
+          r.attendee_id as string,
+          { name: [r.given_name, r.surname].filter(Boolean).join(" "), passportNumber: r.passport_number as string },
+        ]),
+      );
+      return buildCommunityStats(
+        people,
+        ((c.data ?? []) as Row[]).map((r) => ({ id: r.id as string, attendeeId: r.attendee_id as string, kind: r.kind as ContributionKind, url: r.url as string, createdAt: r.created_at as string })),
+        ((a.data ?? []) as Row[]).map((r) => r.attendee_id as string),
+        ev.count ?? 0,
+      );
+    },
+
+    async deleteContribution(id) {
+      const { data, error } = await db.from("contributions").delete().eq("id", id).select("id");
+      if (error) fail("delete contribution", error);
+      return Boolean(data?.length);
     },
 
     async removeFromEvent(attendeeId, eventId) {

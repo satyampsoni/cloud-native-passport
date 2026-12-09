@@ -4,6 +4,8 @@ import { defaultStoredTemplate } from "@/lib/sticker/default-template";
 import { normaliseTemplate } from "@/lib/sticker/validate";
 import type { StickerTemplate, StoredTemplate } from "@/lib/sticker/types";
 import { normaliseEmail, type RegistrationInput } from "@/lib/validation";
+import type { ContributionKind } from "@/lib/contributions";
+import { buildCommunityStats } from "./community";
 import { readJson, writeJson } from "@/lib/local-store";
 import type {
   AdminRepo,
@@ -60,7 +62,16 @@ interface Attendance {
   attendeeId: string;
   addedAt: string;
 }
+interface ContributionRec {
+  id: string;
+  attendeeId: string;
+  kind: ContributionKind;
+  url: string;
+  key: string;
+  createdAt: string;
+}
 interface Store {
+  contributions: ContributionRec[];
   attendees: Map<string, Attendee>;
   passports: Map<string, Passport>;
   jobs: Job[];
@@ -79,7 +90,7 @@ function avatar(initials: string, hue: number): { bytes: Uint8Array; contentType
 }
 
 function seed(): Store {
-  const store: Store = { attendees: new Map(), passports: new Map(), jobs: [], serial: 0, templates: [], events: [], attendance: [] };
+  const store: Store = { attendees: new Map(), passports: new Map(), jobs: [], serial: 0, templates: [], events: [], attendance: [], contributions: [] };
   // LOCAL_SEED=false starts with an empty desk (for using local mode at a real event).
   if (process.env.LOCAL_SEED === "false") return store;
   const people: [string, string, string, string | null, boolean, number | null, PrintStatus | null][] = [
@@ -138,6 +149,15 @@ function seed(): Store {
   const kcd: EventRec = { id: uuid(), name: "KCD New Delhi", eventDate: "2026-10-18", createdAt: new Date(start - 86_400_000).toISOString() };
   store.events.push(kcd, { id: uuid(), name: "Cloud Native New Delhi Meetup", eventDate: istDateString(), createdAt: new Date(start).toISOString() });
   [...store.attendees.values()].slice(0, 3).forEach((a) => store.attendance.push({ eventId: kcd.id, attendeeId: a.id, addedAt: kcd.createdAt }));
+  const [first, second] = [...store.attendees.values()];
+  const sample: [Attendee | undefined, ContributionKind, string][] = [
+    [first, "blog", "https://dev.to/example/my-first-cloud-native-new-delhi-meetup"],
+    [first, "linkedin", "https://www.linkedin.com/posts/example-kcd-new-delhi"],
+    [first, "video", "https://www.youtube.com/watch?v=example1"],
+    [second, "twitter", "https://x.com/example/status/1"],
+  ];
+  for (const [a, kind, url] of sample)
+    if (a) store.contributions.push({ id: uuid(), attendeeId: a.id, kind, url, key: url.toLowerCase(), createdAt: new Date(start).toISOString() });
   return store;
 }
 
@@ -156,6 +176,7 @@ interface Snapshot {
   templates: StoredTemplate[];
   events?: EventRec[];
   attendance?: Attendance[];
+  contributions?: ContributionRec[];
 }
 const FILE = "local-data.json";
 
@@ -176,6 +197,7 @@ function load(): Store | null {
     templates: s.templates,
     events: s.events ?? [],
     attendance: s.attendance ?? [],
+    contributions: s.contributions ?? [],
   };
 }
 
@@ -192,6 +214,7 @@ function save() {
     templates: s.templates,
     events: s.events,
     attendance: s.attendance,
+    contributions: s.contributions,
   };
   writeJson(FILE, snap);
 }
@@ -403,6 +426,38 @@ const repo: PublicRepo & AdminRepo = {
     return "added";
   },
 
+  async submitContributions(passportNumber, email, links) {
+    const s = store();
+    const p = [...s.passports.values()].find((x) => number(x.serial) === passportNumber);
+    const a = p && s.attendees.get(p.attendeeId);
+    if (!a || normaliseEmail(a.email) !== normaliseEmail(email)) return { result: "not-found" };
+    let added = 0;
+    for (const l of links) {
+      if (s.contributions.some((c) => c.key === l.key)) continue;
+      s.contributions.push({ id: uuid(), attendeeId: a.id, kind: l.kind, url: l.url, key: l.key, createdAt: new Date().toISOString() });
+      added++;
+    }
+    return { result: "ok", added, duplicates: links.length - added, givenName: a.givenName };
+  },
+
+  async communityStats() {
+    const s = store();
+    const people = new Map(
+      [...s.passports.values()].map((p) => {
+        const a = s.attendees.get(p.attendeeId)!;
+        return [a.id, { name: [a.givenName, a.surname].filter(Boolean).join(" "), passportNumber: number(p.serial) }];
+      }),
+    );
+    return buildCommunityStats(people, s.contributions, s.attendance.map((x) => x.attendeeId), s.events.length);
+  },
+
+  async deleteContribution(id) {
+    const s = store();
+    const before = s.contributions.length;
+    s.contributions = s.contributions.filter((c) => c.id !== id);
+    return s.contributions.length < before;
+  },
+
   async removeFromEvent(attendeeId, eventId) {
     const s = store();
     const before = s.attendance.length;
@@ -417,6 +472,7 @@ const repo: PublicRepo & AdminRepo = {
       if (!s.attendees.delete(id)) continue;
       count++;
       s.attendance = s.attendance.filter((x) => x.attendeeId !== id);
+      s.contributions = s.contributions.filter((x) => x.attendeeId !== id);
       for (const [pid, p] of s.passports) {
         if (p.attendeeId !== id) continue;
         s.passports.delete(pid);
@@ -533,7 +589,7 @@ const repo: PublicRepo & AdminRepo = {
   },
 };
 
-const MUTATIONS = ["register", "updateAttendee", "setPhoto", "issue", "deleteAttendees", "createPrintJobs", "confirmPrintJobs", "saveTemplate", "createEvent", "deleteEvent", "addToEvent", "removeFromEvent"] as const;
+const MUTATIONS = ["register", "updateAttendee", "setPhoto", "issue", "deleteAttendees", "createPrintJobs", "confirmPrintJobs", "saveTemplate", "createEvent", "deleteEvent", "addToEvent", "removeFromEvent", "submitContributions", "deleteContribution"] as const;
 
 /** Local repository: every mutating call is written through to .data/local-data.json. */
 export const demoRepo: PublicRepo & AdminRepo = { ...repo };

@@ -298,3 +298,11 @@ export async function deleteEventAction(eventId: string): Promise<{ ok: boolean 
   revalidatePath("/admin", "layout");
   return { ok };
 }
+
+/** Removes a contribution that doesn't qualify. */
+export async function deleteContributionAction(id: string): Promise<void> {
+  const { repo } = await requireAdmin();
+  if (!UUID.test(id)) return;
+  await repo.deleteContribution(id);
+  revalidatePath("/admin/community");
+}
