@@ -4,6 +4,7 @@ import { updateAttendeeAction, type EditState } from "@/app/admin/actions";
 import type { RegistrationInput } from "@/lib/validation";
 import { LIMITS } from "@/lib/validation";
 import { useToast } from "@/components/toast";
+import { preparePhoto } from "@/lib/halftone";
 
 export function EditAttendeeForm({
   attendeeId,
@@ -15,6 +16,28 @@ export function EditAttendeeForm({
   hasPhoto: boolean;
 }) {
   const [photoAction, setPhotoAction] = useState<"keep" | "replace" | "remove">("keep");
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+
+  // Swap the chosen file for its halftone version before the form is submitted.
+  const onPhoto = async (ev: React.ChangeEvent<HTMLInputElement>) => {
+    const input = ev.currentTarget;
+    const chosen = input.files?.[0];
+    setPhotoError(null);
+    if (!chosen) return;
+    setPhotoBusy(true);
+    try {
+      const blob = await preparePhoto(chosen);
+      const dt = new DataTransfer();
+      dt.items.add(new File([blob], "photo.png", { type: blob.type || "image/png" }));
+      input.files = dt.files;
+    } catch (err) {
+      input.value = "";
+      setPhotoError(err instanceof Error ? err.message : "Could not read that image.");
+    } finally {
+      setPhotoBusy(false);
+    }
+  };
   const toast = useToast();
   const [state, action, pending] = useActionState<EditState, FormData>(async (prev, form) => {
     const result = await updateAttendeeAction(attendeeId, prev, form);
@@ -62,14 +85,14 @@ export function EditAttendeeForm({
           </select>
         </div>
         {photoAction === "replace" && (
-          <input name="photo" type="file" accept="image/jpeg,image/png,image/webp" className="mt-2 block text-sm" />
+          <input name="photo" type="file" accept="image/*" className="mt-2 block text-sm" onChange={onPhoto} disabled={photoBusy} />
         )}
-        {e.photo && <p className="error-text">{e.photo}</p>}
-        <p className="hint">JPEG, PNG or WebP up to 2 MB.</p>
+        {(photoError ?? e.photo) && <p className="error-text">{photoError ?? e.photo}</p>}
+        <p className="hint">{photoBusy ? "Converting to dots…" : "Converted to black dots on this device so it prints quickly."}</p>
       </div>
       {e.form && <p className="error-text text-sm">{e.form}</p>}
       <div className="flex items-center gap-3">
-        <button className="btn-primary" disabled={pending}>{pending ? "Saving…" : "Save changes"}</button>
+        <button className="btn-primary" disabled={pending || photoBusy}>{pending ? "Saving…" : "Save changes"}</button>
         {saved && <span className="text-sm text-emerald-700">Saved</span>}
       </div>
     </form>

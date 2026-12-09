@@ -8,6 +8,7 @@ import { StickerView } from "@/components/sticker-view";
 import { warmBackground } from "@/lib/sticker/preview";
 import { DEFAULT_TEMPLATE } from "@/lib/sticker/default-template";
 import { istDateString } from "@/lib/dates";
+import { preparePhoto } from "@/lib/halftone";
 import type { StickerData, StickerTemplate } from "@/lib/sticker/types";
 
 /** Loaded once, in the background, while the attendee fills in the form. */
@@ -69,52 +70,6 @@ function PassportPreview({
       {caption && <figcaption className="mt-2 text-center text-xs leading-relaxed text-muted">{caption}</figcaption>}
     </figure>
   );
-}
-
-const MAX_SOURCE_BYTES = 25 * 1024 * 1024;
-
-const ACCEPTED = ["image/jpeg", "image/png", "image/webp"];
-
-async function decode(file: File): Promise<{ source: CanvasImageSource; width: number; height: number; close?: () => void }> {
-  // createImageBitmap honours EXIF orientation; some browsers reject the options object, so retry without it.
-  for (const attempt of [() => createImageBitmap(file, { imageOrientation: "from-image" }), () => createImageBitmap(file)]) {
-    try {
-      const bmp = await attempt();
-      return { source: bmp, width: bmp.width, height: bmp.height, close: () => bmp.close() };
-    } catch {}
-  }
-  const url = URL.createObjectURL(file);
-  try {
-    const img = new Image();
-    img.src = url;
-    await img.decode();
-    return { source: img, width: img.naturalWidth, height: img.naturalHeight };
-  } finally {
-    setTimeout(() => URL.revokeObjectURL(url), 0);
-  }
-}
-
-/** Downscale and re-encode on the device: phone photos are often 5–10 MB; the upload limit is 2 MB. */
-async function preparePhoto(file: File): Promise<Blob> {
-  if (file.size > MAX_SOURCE_BYTES) throw new Error("That image is too large (max 25 MB).");
-  let decoded;
-  try {
-    decoded = await decode(file);
-  } catch {
-    // Browser can't decode it (e.g. HEIC outside Safari). Send as-is if the server can accept it.
-    if (ACCEPTED.includes(file.type) && file.size <= 2 * 1024 * 1024) return file;
-    throw new Error("This photo format isn't supported. Please choose a JPEG or PNG.");
-  }
-  const max = 900;
-  const scale = Math.min(1, max / Math.max(decoded.width, decoded.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.max(1, Math.round(decoded.width * scale));
-  canvas.height = Math.max(1, Math.round(decoded.height * scale));
-  canvas.getContext("2d")!.drawImage(decoded.source, 0, 0, canvas.width, canvas.height);
-  decoded.close?.();
-  const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", 0.85));
-  if (!blob) throw new Error("Could not read that image.");
-  return blob;
 }
 
 const empty: RegistrationInput = { givenName: "", surname: "", email: "", organisation: "" };
