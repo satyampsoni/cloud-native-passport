@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { BrandLockup } from "@/components/brand";
 import { RegisterForm } from "./register-form";
 import { GitHubIcon } from "@/components/github-corner";
@@ -24,7 +25,12 @@ export default function RegisterPage() {
           Your details are used only to issue your passport at Cloud Native New Delhi events and are visible only to
           the organising team.
         </p>
-        <p className="enter enter-3 mt-4 flex items-center justify-center gap-1.5 text-sm text-muted">
+        <p className="enter enter-3 mt-4 text-center text-sm">
+          <Link href="/guide" className="font-medium text-brand-600 underline-offset-4 hover:text-brand-700 hover:underline">
+            How the passport works: levels, perks and terms
+          </Link>
+        </p>
+        <p className="enter enter-3 mt-3 flex items-center justify-center gap-1.5 text-sm text-muted">
           Have feedback?
           <a
             href={FEEDBACK_URL}

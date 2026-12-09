@@ -221,7 +221,11 @@ function Done({
         />
       </div>
       {photoFailed && <p className="mt-4 text-center text-sm text-accent">Your photo couldn&apos;t be saved. The desk can add it for you.</p>}
-      <button type="button" className="btn-secondary mt-6 h-12 w-full" onClick={onReset}>
+      <a href="/guide" className="mt-6 block rounded-xl border border-line bg-white px-4 py-3 text-sm hover:border-brand-500/60">
+        <span className="font-medium text-navy">Collect stamps, share your story, level up</span>
+        <span className="mt-0.5 block text-muted">See how the passport works →</span>
+      </a>
+      <button type="button" className="btn-secondary mt-4 h-12 w-full" onClick={onReset}>
         Register another person
       </button>
     </div>
