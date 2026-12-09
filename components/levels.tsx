@@ -23,14 +23,14 @@ export const LEVELS = [
 /** A rubber-stamp style badge for a level (drawn at 104 px and scaled to `size`). */
 export function LevelStamp({ name, color, tilt, size = 104 }: { name: string; color: string; tilt: number; size?: number }) {
   return (
-    <div className="mx-auto shrink-0" style={{ width: size, height: size }}>
+    <div className="relative mx-auto shrink-0" style={{ width: size, height: size }}>
       <div
-        className="flex size-[104px] origin-top-left items-center justify-center rounded-full border-[3px] p-1.5"
-        style={{ borderColor: color, color, transform: `scale(${size / 104}) rotate(${tilt}deg)` }}
+        className="absolute top-1/2 left-1/2 flex size-[104px] items-center justify-center rounded-full border-[3px] p-1.5"
+        style={{ borderColor: color, color, transform: `translate(-50%, -50%) scale(${size / 104}) rotate(${tilt}deg)` }}
       >
         <div className="flex size-full flex-col items-center justify-center rounded-full border border-dashed text-center" style={{ borderColor: color }}>
           <span className="text-[8px] font-semibold tracking-[0.2em]">CNCG DELHI</span>
-          <span className="my-0.5 text-[13px] leading-none font-extrabold tracking-wider uppercase">{name}</span>
+          <span className={`my-0.5 leading-none font-extrabold uppercase ${name.length > 8 ? "text-[11px] tracking-normal" : "text-[13px] tracking-wider"}`}>{name}</span>
           <span className="text-[10px] leading-none">★ ★ ★</span>
         </div>
       </div>

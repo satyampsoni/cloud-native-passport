@@ -20,7 +20,7 @@ export default function RegisterPage() {
           </p>
           <Link
             href="/guide"
-            className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-medium text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50"
+            className="mt-2 inline-flex items-center gap-1.5 text-sm font-medium text-brand-700 underline-offset-4 hover:underline"
           >
             <span aria-hidden>🎁</span> Collect stamps, unlock rewards <span aria-hidden>→</span>
           </Link>
