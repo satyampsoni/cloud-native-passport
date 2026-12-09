@@ -1,8 +1,12 @@
+import { canonicalHomeProject } from "./home-projects";
+
 export interface RegistrationInput {
   givenName: string;
   surname: string;
   email: string;
   organisation: string;
+  /** Printed on the passport (see lib/home-projects). Empty: not chosen (registration) or unchanged (edit). */
+  homeProject?: string;
 }
 
 export type FieldErrors = Partial<Record<keyof RegistrationInput | "photo" | "form", string>>;
@@ -36,6 +40,7 @@ export function validateRegistration(raw: Record<string, unknown>): {
     surname: cleanText(raw.surname),
     email: cleanText(raw.email),
     organisation: cleanText(raw.organisation),
+    homeProject: cleanText(raw.homeProject),
   };
   const errors: FieldErrors = {};
   if (!data.givenName) errors.givenName = "Enter your given name.";
@@ -43,6 +48,11 @@ export function validateRegistration(raw: Record<string, unknown>): {
   if (data.surname.length > LIMITS.name) errors.surname = `Use at most ${LIMITS.name} characters.`;
   if (!data.email) errors.email = "Enter your email address.";
   else if (data.email.length > LIMITS.email || !EMAIL_RE.test(data.email)) errors.email = "Enter a valid email address.";
+  if (data.homeProject) {
+    const known = canonicalHomeProject(data.homeProject);
+    if (known) data.homeProject = known;
+    else errors.homeProject = "Choose a project from the list.";
+  }
   if (data.organisation.length > LIMITS.organisation)
     errors.organisation = `Use at most ${LIMITS.organisation} characters.`;
   return { data, errors };

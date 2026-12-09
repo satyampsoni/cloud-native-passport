@@ -45,7 +45,7 @@
       "align": "start",
       "transform": "none",
       "fit": "shrink",
-      "visible": true,
+      "visible": false,
       "variableMode": true,
       "label": "Type",
       "x": 24.32,
@@ -64,11 +64,11 @@
       "visible": true,
       "variableMode": true,
       "label": "Passport no.",
-      "x": 35.58,
+      "x": 24.32,
       "y": 10.6,
       "fontSizePt": 5.2,
       "minFontSizePt": 3.6,
-      "maxWidth": 14.4
+      "maxWidth": 25.7
     },
     "placeOfIssue": {
       "fontFamily": "sans",
@@ -127,7 +127,7 @@
       "fit": "shrink",
       "visible": true,
       "variableMode": true,
-      "label": "Membership",
+      "label": "Home project",
       "x": 24.32,
       "y": 28.3,
       "fontSizePt": 5.2,

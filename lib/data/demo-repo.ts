@@ -4,6 +4,7 @@ import { defaultStoredTemplate } from "@/lib/sticker/default-template";
 import { normaliseTemplate } from "@/lib/sticker/validate";
 import type { StickerTemplate, StoredTemplate } from "@/lib/sticker/types";
 import { normaliseEmail, type RegistrationInput } from "@/lib/validation";
+import { STILL_EXPLORING } from "@/lib/home-projects";
 import { readJson, writeJson } from "@/lib/local-store";
 import type {
   AdminRepo,
@@ -111,7 +112,7 @@ function seed(): Store {
       attendeeId: a.id,
       serial: ++store.serial,
       type: "P",
-      membership: "Community Member",
+      membership: ["Kubernetes", "Prometheus", "Argo", STILL_EXPLORING, "OpenTelemetry", "Cilium"][store.serial % 6],
       placeOfIssue: "New Delhi",
       status: issued ? "issued" : "pending",
       issueDate: issued ? istDateString() : null,
@@ -265,7 +266,7 @@ const repo: PublicRepo & AdminRepo = {
       attendeeId: a.id,
       serial: ++s.serial,
       type: "P",
-      membership: "Community Member",
+      membership: input.homeProject || STILL_EXPLORING,
       placeOfIssue: "New Delhi",
       status: "pending",
       issueDate: null,
@@ -325,6 +326,7 @@ const repo: PublicRepo & AdminRepo = {
       organisation: patch.organisation || null,
       updatedAt: new Date().toISOString(),
     });
+    if (patch.homeProject) for (const p of s.passports.values()) if (p.attendeeId === a.id) p.membership = patch.homeProject;
     return { ok: true };
   },
 

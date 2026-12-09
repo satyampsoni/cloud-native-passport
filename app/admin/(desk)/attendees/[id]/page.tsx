@@ -67,7 +67,7 @@ async function Attendee({ params }: { params: Promise<{ id: string }> }) {
             <div><dt className="text-xs text-muted">Issued</dt><dd className="mt-0.5 tabular-nums">{row.issuedAt ? formatDateTimeIST(row.issuedAt) : "—"}</dd></div>
             <div><dt className="text-xs text-muted">Date of issue (IST)</dt><dd className="mt-0.5 tabular-nums">{formatIssueDate(row.issueDate)}</dd></div>
             <div><dt className="text-xs text-muted">Membership</dt><dd className="mt-0.5">{row.membership}</dd></div>
-            <div><dt className="text-xs text-muted">Type</dt><dd className="mt-0.5">{row.type}</dd></div>
+            <div><dt className="text-xs text-muted">Home project</dt><dd className="mt-0.5">{row.membership}</dd></div>
             <div><dt className="text-xs text-muted">Place of issue</dt><dd className="mt-0.5">{row.placeOfIssue}</dd></div>
           </dl>
           <AttendeeEvents attendeeId={row.attendeeId} attended={attended} events={events} />
@@ -76,7 +76,7 @@ async function Attendee({ params }: { params: Promise<{ id: string }> }) {
             <EditAttendeeForm
               attendeeId={row.attendeeId}
               hasPhoto={row.hasPhoto}
-              initial={{ givenName: row.givenName, surname: row.surname, email: row.email, organisation: row.organisation ?? "" }}
+              initial={{ givenName: row.givenName, surname: row.surname, email: row.email, organisation: row.organisation ?? "", homeProject: row.membership }}
             />
           </div>
           <div className="rounded-xl border border-accent/25 p-5">

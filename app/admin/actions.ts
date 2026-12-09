@@ -152,7 +152,7 @@ export async function deleteAttendeesAction(attendeeIds: string[]): Promise<{ de
 export async function updateAttendeeAction(attendeeId: string, _prev: EditState, form: FormData): Promise<EditState> {
   const { repo } = await requireAdmin();
   if (!UUID.test(attendeeId)) return { errors: { form: "Unknown attendee." } };
-  const raw = Object.fromEntries(["givenName", "surname", "email", "organisation"].map((k) => [k, form.get(k)]));
+  const raw = Object.fromEntries(["givenName", "surname", "email", "organisation", "homeProject"].map((k) => [k, form.get(k)]));
   const values = Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, typeof v === "string" ? v : ""]));
   const { data, errors } = validateRegistration(raw);
 

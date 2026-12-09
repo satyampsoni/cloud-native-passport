@@ -5,6 +5,7 @@ import type { RegistrationInput } from "@/lib/validation";
 import { LIMITS } from "@/lib/validation";
 import { useToast } from "@/components/toast";
 import { preparePhoto } from "@/lib/halftone";
+import { canonicalHomeProject, HOME_PROJECTS, STILL_EXPLORING } from "@/lib/home-projects";
 
 export function EditAttendeeForm({
   attendeeId,
@@ -74,6 +75,25 @@ export function EditAttendeeForm({
       {field("surname", "Surname", LIMITS.name)}
       {field("email", "Email", LIMITS.email, "email")}
       {field("organisation", "Company or university", LIMITS.organisation)}
+      <div>
+        <label htmlFor="edit-homeProject" className="label">Home project</label>
+        <select
+          id="edit-homeProject"
+          name="homeProject"
+          className="input"
+          defaultValue={canonicalHomeProject(v.homeProject ?? "") ?? STILL_EXPLORING}
+          key={`homeProject-${v.homeProject}`}
+          aria-invalid={Boolean(e.homeProject)}
+        >
+          {[STILL_EXPLORING, ...HOME_PROJECTS].map((p) => (
+            <option key={p} value={p}>
+              {p}
+            </option>
+          ))}
+        </select>
+        {e.homeProject && <p className="error-text">{e.homeProject}</p>}
+        <p className="hint">Printed on the passport.</p>
+      </div>
       <div>
         <span className="label">Photo</span>
         <input type="hidden" name="photoAction" value={photoAction} />

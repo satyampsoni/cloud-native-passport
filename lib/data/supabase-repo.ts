@@ -4,6 +4,7 @@ import { defaultStoredTemplate } from "@/lib/sticker/default-template";
 import { normaliseTemplate } from "@/lib/sticker/validate";
 import type { StickerTemplate, StoredTemplate } from "@/lib/sticker/types";
 import type { RegistrationInput } from "@/lib/validation";
+import { STILL_EXPLORING } from "@/lib/home-projects";
 import { normaliseEmail } from "@/lib/validation";
 import type {
   AdminRepo,
@@ -80,7 +81,12 @@ export function supabasePublicRepo(service: SupabaseClient): PublicRepo {
       if (!result || result.result === "duplicate") return { result: "duplicate" };
 
       const attendeeId = result.attendee_id as string;
-      const { data: pass, error: pe } = await service.from("passports").select("qr_code").eq("attendee_id", attendeeId).single();
+      const { data: pass, error: pe } = await service
+        .from("passports")
+        .update({ membership: input.homeProject || STILL_EXPLORING })
+        .eq("attendee_id", attendeeId)
+        .select("qr_code")
+        .single();
       if (pe) fail("load passport code", pe);
       let photoSaved = false;
       if (photo) {
@@ -173,7 +179,12 @@ export function supabaseAdminRepo(db: SupabaseClient): AdminRepo {
         .select("id");
       if (error?.code === "23505") return { ok: false, error: "duplicate-email" };
       if (error) fail("update attendee", error);
-      return data?.length ? { ok: true } : { ok: false, error: "not-found" };
+      if (!data?.length) return { ok: false, error: "not-found" };
+      if (patch.homeProject) {
+        const { error: pe } = await db.from("passports").update({ membership: patch.homeProject }).eq("attendee_id", attendeeId);
+        if (pe) fail("update home project", pe);
+      }
+      return { ok: true };
     },
 
     async setPhoto(attendeeId, photo) {

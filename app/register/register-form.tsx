@@ -8,6 +8,7 @@ import { StickerView } from "@/components/sticker-view";
 import { warmBackground } from "@/lib/sticker/preview";
 import { DEFAULT_TEMPLATE } from "@/lib/sticker/default-template";
 import { istDateString } from "@/lib/dates";
+import { HOME_PROJECTS, STILL_EXPLORING } from "@/lib/home-projects";
 import { preparePhoto } from "@/lib/halftone";
 import type { StickerData, StickerTemplate } from "@/lib/sticker/types";
 
@@ -58,7 +59,7 @@ function PassportPreview({
     placeOfIssue: "New Delhi",
     surname: values.surname,
     givenName: values.givenName,
-    membership: "Community Member",
+    membership: values.homeProject || STILL_EXPLORING,
     issueDate: istDateString(),
     qrCode: qrCode ?? null,
   };
@@ -72,7 +73,7 @@ function PassportPreview({
   );
 }
 
-const empty: RegistrationInput = { givenName: "", surname: "", email: "", organisation: "" };
+const empty: RegistrationInput = { givenName: "", surname: "", email: "", organisation: "", homeProject: "" };
 
 // What the attendee typed survives a reload or an accidental back-swipe (this tab only; photos are not kept).
 const DRAFT_KEY = "passport.registerDraft";
@@ -85,7 +86,7 @@ function readDraft(): RegistrationInput {
 }
 function writeDraft(v: RegistrationInput | null) {
   try {
-    if (v && Object.values(v).some((x) => x.trim())) sessionStorage.setItem(DRAFT_KEY, JSON.stringify(v));
+    if (v && Object.values(v).some((x) => x?.trim())) sessionStorage.setItem(DRAFT_KEY, JSON.stringify(v));
     else sessionStorage.removeItem(DRAFT_KEY);
   } catch {}
 }
@@ -152,12 +153,12 @@ function ActionBar({ children, className = "" }: { children: React.ReactNode; cl
 
 /** The attendee's own passport, kept on this device so reopening the page shows it again. */
 const MINE_KEY = "passport.mine";
-type Mine = { passportNumber: string; qrCode: string; givenName: string; surname: string };
+type Mine = { passportNumber: string; qrCode: string; givenName: string; surname: string; homeProject?: string };
 function readMine(): Mine | null {
   try {
     const m = JSON.parse(localStorage.getItem(MINE_KEY) ?? "null");
     if (m && typeof m.passportNumber === "string" && /^DELK8S\d{6}$/.test(m.passportNumber) && typeof m.qrCode === "string" && /^[0-9A-F]{24}$/.test(m.qrCode))
-      return { passportNumber: m.passportNumber, qrCode: m.qrCode, givenName: String(m.givenName ?? ""), surname: String(m.surname ?? "") };
+      return { passportNumber: m.passportNumber, qrCode: m.qrCode, givenName: String(m.givenName ?? ""), surname: String(m.surname ?? ""), homeProject: String(m.homeProject ?? "") };
   } catch {}
   return null;
 }
@@ -173,6 +174,7 @@ function Done({
   qrCode,
   givenName,
   surname,
+  homeProject,
   photoUrl,
   photoFailed,
   onReset,
@@ -212,7 +214,7 @@ function Done({
       </div>
       <div className="enter enter-2 mt-6">
         <PassportPreview
-          values={{ givenName, surname, email: "", organisation: "" }}
+          values={{ givenName, surname, email: "", organisation: "", homeProject }}
           photoUrl={photoUrl}
           passportNumber={passportNumber}
           qrCode={qrCode}
@@ -280,7 +282,7 @@ function RegisterFlow({ initial, onReset, persist }: { initial: RegistrationInpu
 
   useEffect(() => {
     if (!persist) return; // the pre-hydration render must not overwrite the saved draft
-    if (state.status === "created") writeMine({ passportNumber: state.passportNumber, qrCode: state.qrCode, givenName: values.givenName, surname: values.surname });
+    if (state.status === "created") writeMine({ passportNumber: state.passportNumber, qrCode: state.qrCode, givenName: values.givenName, surname: values.surname, homeProject: values.homeProject });
     if (state.status === "created" || state.status === "duplicate") writeDraft(null);
     else writeDraft(values);
   }, [values, state, persist]);
@@ -293,13 +295,13 @@ function RegisterFlow({ initial, onReset, persist }: { initial: RegistrationInpu
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, [state]);
 
-  const set = (k: keyof RegistrationInput) => (e: React.ChangeEvent<HTMLInputElement>) => {
+  const set = (k: keyof RegistrationInput) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     setValues((v) => ({ ...v, [k]: e.target.value }));
     if (errors[k]) setErrors((er) => ({ ...er, [k]: undefined }));
   };
   // Check a field as soon as the attendee leaves it (only once something is typed).
   const check = (k: keyof RegistrationInput) => () => {
-    if (!values[k].trim()) return;
+    if (!values[k]?.trim()) return;
     const { errors: errs } = validateRegistration({ ...values });
     setErrors((er) => ({ ...er, [k]: errs[k] }));
   };
@@ -347,7 +349,7 @@ function RegisterFlow({ initial, onReset, persist }: { initial: RegistrationInpu
 
   const onSubmit = () => {
     const fd = new FormData();
-    for (const [k, v] of Object.entries(values)) fd.set(k, v);
+    for (const [k, v] of Object.entries(values)) fd.set(k, v ?? "");
     if (photo) fd.set("photo", new File([photo.blob], "photo", { type: photo.blob.type || "image/jpeg" }));
     startTransition(() => formAction(fd));
   };
@@ -376,6 +378,7 @@ function RegisterFlow({ initial, onReset, persist }: { initial: RegistrationInpu
       ["Given name", values.givenName],
       ["Surname", values.surname || "—"],
       ["Email", values.email],
+      ["Home project", values.homeProject || STILL_EXPLORING],
     ];
     return (
       <div ref={topRef} className="step-in">
@@ -449,6 +452,16 @@ function RegisterFlow({ initial, onReset, persist }: { initial: RegistrationInpu
       </Field>
       <Field id="email" label="Email address" error={errors.email}>
         <input id="email" type="email" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} className="input" autoComplete="email" placeholder="name@example.com" maxLength={LIMITS.email} value={values.email} onChange={set("email")} onBlur={check("email")} enterKeyHint="done" aria-invalid={Boolean(errors.email)} required />
+      </Field>
+      <Field id="homeProject" label="Home project" optional hint="The cloud native project you build with or love most. It's printed on your passport." error={errors.homeProject}>
+        <select id="homeProject" className="input" value={values.homeProject ?? ""} onChange={set("homeProject")} aria-invalid={Boolean(errors.homeProject)}>
+          <option value="">{STILL_EXPLORING}</option>
+          {HOME_PROJECTS.map((p) => (
+            <option key={p} value={p}>
+              {p}
+            </option>
+          ))}
+        </select>
       </Field>
 
       <div>

@@ -96,9 +96,13 @@ describe("sticker rendering", () => {
 
   it("populates every value", () => {
     const svg = render();
-    for (const v of ["P", "DELK8S000142", "New Delhi", "SONI", "SATYAM", "Community Member", "08", "12", "2026"]) {
+    for (const v of ["DELK8S000142", "New Delhi", "SONI", "SATYAM", "Kubernetes", "08", "12", "2026"]) {
       expect(textEl(svg, v), v).not.toBeNull();
     }
+  });
+
+  it("no longer prints the passport type", () => {
+    expect(textEl(render(), "P")).toBeNull();
   });
 
   it("leaves the date blank while pending", () => {
