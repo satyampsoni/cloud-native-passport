@@ -91,6 +91,8 @@ export interface ContributionInput {
 export type SubmitContributionsResult =
   | { result: "ok"; added: number; duplicates: number; givenName: string }
   | { result: "not-found" }
+  /** The passport exists but hasn't been issued at the desk yet. */
+  | { result: "not-issued" }
   | { result: "unavailable" };
 
 export interface ContributionRow {

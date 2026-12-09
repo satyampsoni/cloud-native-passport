@@ -33,6 +33,9 @@ describe("demo contributions", () => {
     if (!link.ok) throw new Error("bad link");
     const links = [{ kind: "blog" as const, url: link.url, key: link.key }];
     expect((await demoRepo.submitContributions(reg.passportNumber, "wrong@example.com", links)).result).toBe("not-found");
+    expect((await demoRepo.submitContributions(reg.passportNumber, "contrib@example.com", links)).result).toBe("not-issued");
+    const row = await demoRepo.getByPassportNumber(reg.passportNumber);
+    await demoRepo.issue([row!.passportId]);
     expect(await demoRepo.submitContributions(reg.passportNumber, "CONTRIB@example.com", links)).toMatchObject({ result: "ok", added: 1, duplicates: 0 });
     expect(await demoRepo.submitContributions(reg.passportNumber, "contrib@example.com", links)).toMatchObject({ result: "ok", added: 0, duplicates: 1 });
     const stats = await demoRepo.communityStats();

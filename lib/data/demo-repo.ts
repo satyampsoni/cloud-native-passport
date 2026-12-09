@@ -431,6 +431,7 @@ const repo: PublicRepo & AdminRepo = {
     const p = [...s.passports.values()].find((x) => number(x.serial) === passportNumber);
     const a = p && s.attendees.get(p.attendeeId);
     if (!a || normaliseEmail(a.email) !== normaliseEmail(email)) return { result: "not-found" };
+    if (p.status !== "issued") return { result: "not-issued" };
     let added = 0;
     for (const l of links) {
       if (s.contributions.some((c) => c.key === l.key)) continue;

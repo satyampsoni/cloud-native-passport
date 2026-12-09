@@ -116,12 +116,13 @@ export function supabasePublicRepo(service: SupabaseClient): PublicRepo {
     async submitContributions(passportNumber, email, links) {
       const { data: who, error } = await service
         .from("attendee_directory")
-        .select("attendee_id, given_name, email")
+        .select("attendee_id, given_name, email, status")
         .eq("passport_number", passportNumber)
         .maybeSingle();
       if (error) fail("look up passport", error);
       // Same answer whether the number or the email is wrong, so neither can be probed.
       if (!who || normaliseEmail(who.email as string) !== normaliseEmail(email)) return { result: "not-found" };
+      if (who.status !== "issued") return { result: "not-issued" };
       const rows = links.map((l) => ({ attendee_id: who.attendee_id, kind: l.kind, url: l.url, url_key: l.key }));
       const { data, error: ie } = await service.from("contributions").upsert(rows, { onConflict: "url_key", ignoreDuplicates: true }).select("id");
       if (missingTable(ie)) return { result: "unavailable" };
