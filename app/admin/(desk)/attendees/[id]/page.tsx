@@ -66,8 +66,7 @@ async function Attendee({ params }: { params: Promise<{ id: string }> }) {
             <div><dt className="text-xs text-muted">Registered</dt><dd className="mt-0.5 tabular-nums">{formatDateTimeIST(row.createdAt)}</dd></div>
             <div><dt className="text-xs text-muted">Issued</dt><dd className="mt-0.5 tabular-nums">{row.issuedAt ? formatDateTimeIST(row.issuedAt) : "—"}</dd></div>
             <div><dt className="text-xs text-muted">Date of issue (IST)</dt><dd className="mt-0.5 tabular-nums">{formatIssueDate(row.issueDate)}</dd></div>
-            <div><dt className="text-xs text-muted">Membership</dt><dd className="mt-0.5">{row.membership}</dd></div>
-            <div><dt className="text-xs text-muted">Home project</dt><dd className="mt-0.5">{row.membership}</dd></div>
+            <div><dt className="text-xs text-muted">Project</dt><dd className="mt-0.5">{row.membership}</dd></div>
             <div><dt className="text-xs text-muted">Place of issue</dt><dd className="mt-0.5">{row.placeOfIssue}</dd></div>
           </dl>
           <AttendeeEvents attendeeId={row.attendeeId} attended={attended} events={events} />

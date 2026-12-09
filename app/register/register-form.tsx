@@ -8,7 +8,7 @@ import { StickerView } from "@/components/sticker-view";
 import { warmBackground } from "@/lib/sticker/preview";
 import { DEFAULT_TEMPLATE } from "@/lib/sticker/default-template";
 import { istDateString } from "@/lib/dates";
-import { HOME_PROJECTS, STILL_EXPLORING } from "@/lib/home-projects";
+import { HOME_PROJECTS, DEFAULT_PROJECT } from "@/lib/home-projects";
 import { preparePhoto } from "@/lib/halftone";
 import type { StickerData, StickerTemplate } from "@/lib/sticker/types";
 
@@ -59,7 +59,7 @@ function PassportPreview({
     placeOfIssue: "New Delhi",
     surname: values.surname,
     givenName: values.givenName,
-    membership: values.homeProject || STILL_EXPLORING,
+    membership: values.homeProject || DEFAULT_PROJECT,
     issueDate: istDateString(),
     qrCode: qrCode ?? null,
   };
@@ -378,7 +378,7 @@ function RegisterFlow({ initial, onReset, persist }: { initial: RegistrationInpu
       ["Given name", values.givenName],
       ["Surname", values.surname || "—"],
       ["Email", values.email],
-      ["Home project", values.homeProject || STILL_EXPLORING],
+      ["Project", values.homeProject || DEFAULT_PROJECT],
     ];
     return (
       <div ref={topRef} className="step-in">
@@ -453,9 +453,8 @@ function RegisterFlow({ initial, onReset, persist }: { initial: RegistrationInpu
       <Field id="email" label="Email address" error={errors.email}>
         <input id="email" type="email" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} className="input" autoComplete="email" placeholder="name@example.com" maxLength={LIMITS.email} value={values.email} onChange={set("email")} onBlur={check("email")} enterKeyHint="done" aria-invalid={Boolean(errors.email)} required />
       </Field>
-      <Field id="homeProject" label="Home project" optional hint="The cloud native project you build with or love most. It's printed on your passport." error={errors.homeProject}>
-        <select id="homeProject" className="input" value={values.homeProject ?? ""} onChange={set("homeProject")} aria-invalid={Boolean(errors.homeProject)}>
-          <option value="">{STILL_EXPLORING}</option>
+      <Field id="homeProject" label="Project" hint="The cloud native project you work with. It's printed on your passport." error={errors.homeProject}>
+        <select id="homeProject" className="input" value={values.homeProject || DEFAULT_PROJECT} onChange={set("homeProject")} aria-invalid={Boolean(errors.homeProject)}>
           {HOME_PROJECTS.map((p) => (
             <option key={p} value={p}>
               {p}

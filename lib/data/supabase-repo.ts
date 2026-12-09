@@ -4,7 +4,7 @@ import { defaultStoredTemplate } from "@/lib/sticker/default-template";
 import { normaliseTemplate } from "@/lib/sticker/validate";
 import type { StickerTemplate, StoredTemplate } from "@/lib/sticker/types";
 import type { RegistrationInput } from "@/lib/validation";
-import { STILL_EXPLORING } from "@/lib/home-projects";
+import { DEFAULT_PROJECT } from "@/lib/home-projects";
 import { normaliseEmail } from "@/lib/validation";
 import type {
   AdminRepo,
@@ -83,7 +83,7 @@ export function supabasePublicRepo(service: SupabaseClient): PublicRepo {
       const attendeeId = result.attendee_id as string;
       const { data: pass, error: pe } = await service
         .from("passports")
-        .update({ membership: input.homeProject || STILL_EXPLORING })
+        .update({ membership: input.homeProject || DEFAULT_PROJECT })
         .eq("attendee_id", attendeeId)
         .select("qr_code")
         .single();
