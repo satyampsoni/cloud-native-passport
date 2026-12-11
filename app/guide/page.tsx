@@ -140,17 +140,17 @@ export default function GuidePage() {
           <p className="mt-4 text-center text-xs text-muted">Rewards are a thank-you from volunteers and partners, so they can vary from event to event.</p>
         </section>
 
-        <section className="enter enter-3 mt-12 rounded-3xl bg-navy p-6 text-white sm:p-8" aria-labelledby="share">
+        <section className="enter enter-3 mt-12 rounded-3xl bg-gradient-to-br from-brand-500 to-brand-700 p-6 text-white sm:p-8" aria-labelledby="share">
           <h2 id="share" className="text-lg font-semibold">Share your story</h2>
           <ul className="mt-4 space-y-2.5">
             {SHARE.map((s) => (
-              <li key={s} className="flex gap-3 text-sm leading-relaxed text-white/85">
-                <span className="mt-2 size-1.5 shrink-0 rounded-full bg-brand-200" aria-hidden />
+              <li key={s} className="flex gap-3 text-sm leading-relaxed text-white/90">
+                <span className="mt-2 size-1.5 shrink-0 rounded-full bg-white/80" aria-hidden />
                 {s}
               </li>
             ))}
           </ul>
-          <Link href="/contribute" className="mt-6 inline-flex h-11 items-center rounded-lg bg-white px-5 text-sm font-semibold text-navy hover:bg-brand-50">
+          <Link href="/contribute" className="mt-6 inline-flex h-11 items-center rounded-lg bg-white px-5 text-sm font-semibold text-brand-700 hover:bg-brand-50">
             Add your links
           </Link>
         </section>

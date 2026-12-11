@@ -2,19 +2,19 @@
 export const LEVELS = [
   {
     name: "Sandbox",
-    color: "#4F86E8",
+    color: "#0891B2",
     how: "Your first meetup stamp",
     perks: ["Your Community Passport sticker", "First to hear about upcoming meetups"],
   },
   {
     name: "Incubating",
-    color: "#0072E5",
+    color: "#2563EB",
     how: "Regular stamps and your first stories",
     perks: ["Community swag pack", "A shout-out on our socials", "An invite to volunteer at meetups"],
   },
   {
     name: "Graduated",
-    color: "#0B1F3A",
+    color: "#6D28D9",
     how: "Consistent stamps and a body of stories",
     perks: ["Exclusive Graduated merch", "A featured member spotlight", "A chance to give a lightning talk or co-host a meetup"],
   },
