@@ -16,7 +16,7 @@ export default function RegisterPage() {
           <BrandLockup width={132} className="mx-auto h-auto" />
           <h1 className="mt-6 text-[26px] font-semibold tracking-tight">Get your Community Passport</h1>
           <p className="mx-auto mt-2 max-w-sm text-[15px] leading-relaxed text-muted">
-            Fill in your details. Your passport sticker is issued at the community desk.
+            Fill in your details. Your passport sticker is issued at the registration desk.
           </p>
           <Link
             href="/guide"

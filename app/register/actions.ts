@@ -34,6 +34,6 @@ export async function registerAction(_prev: RegisterState, form: FormData): Prom
     };
   } catch (e) {
     console.error("[register]", e);
-    return { status: "error", errors: { form: "Something went wrong. Please try again or ask at the desk." } };
+    return { status: "error", errors: { form: "Something went wrong. Please try again or ask at the registration desk." } };
   }
 }

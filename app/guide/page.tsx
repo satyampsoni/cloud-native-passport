@@ -39,7 +39,7 @@ const GOOD_TO_KNOW: React.ReactNode[] = [
     </a>
     , at events and online.
   </>,
-  "Your details are only seen by the organising team. Ask at the desk any time to have them removed.",
+  "Your details are only seen by the organising team. Ask at the registration desk any time to have them removed.",
 ];
 
 function Stamp({ filled, i }: { filled: boolean; i: number }) {
@@ -77,7 +77,7 @@ export default function GuidePage() {
             <div className="p-6 sm:border-r sm:border-dashed sm:border-line">
               <p className="text-[11px] font-semibold tracking-[0.16em] text-muted uppercase">Page 1 · Stamps</p>
               <h2 className="mt-1 text-lg font-semibold">Come to meetups</h2>
-              <p className="mt-1 text-sm leading-relaxed text-muted">The desk scans your passport and adds a stamp for every meetup you attend.</p>
+              <p className="mt-1 text-sm leading-relaxed text-muted">The registration desk scans your passport and adds a stamp for every meetup you attend.</p>
               <div className="mt-5 grid grid-cols-3 gap-3">
                 {Array.from({ length: 6 }, (_, i) => (
                   <Stamp key={i} filled={i < 3} i={i} />

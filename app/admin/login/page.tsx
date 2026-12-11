@@ -14,7 +14,7 @@ export default function LoginPage({ searchParams }: PageProps<"/admin/login">) {
     <div className="flex flex-1 flex-col bg-gradient-to-b from-brand-50 via-white to-white">
     <main className="enter mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-6 py-16">
       <BrandMark size={48} className="mb-5" priority />
-      <p className="text-[11px] font-semibold tracking-[0.18em] text-brand-600 uppercase">CNCG New Delhi · Passport desk</p>
+      <p className="text-[11px] font-semibold tracking-[0.18em] text-brand-600 uppercase">CNCG New Delhi · Registration desk</p>
       <h1 className="mt-2 mb-1 text-2xl font-semibold tracking-tight">Sign in</h1>
       <p className="mb-6 text-sm text-muted">For Cloud Native New Delhi organisers.</p>
       <Suspense fallback={<LoginForm />}>

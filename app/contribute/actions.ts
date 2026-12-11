@@ -42,7 +42,7 @@ export async function contributeAction(_prev: ContributeState, form: FormData): 
     if (res.result === "not-found")
       return { status: "error", message: "We couldn't match that passport number and email. Use the email you registered with." };
     if (res.result === "not-issued")
-      return { status: "error", message: "Your passport hasn't been issued yet. Collect your passport sticker at the desk, then add your links." };
+      return { status: "error", message: "Your passport hasn't been issued yet. Collect your passport sticker at the registration desk, then add your links." };
     if (res.result === "unavailable") return { status: "error", message: "Sharing links isn't open yet. Please try again soon." };
     return { status: "done", added: res.added, duplicates: res.duplicates, givenName: res.givenName };
   } catch (e) {

@@ -45,7 +45,7 @@ export default function DeskLayout({ children }: LayoutProps<"/admin">) {
             <Link href="/admin" className="flex items-center gap-2.5 text-sm font-semibold tracking-tight">
               <BrandMark size={28} priority />
               <span className="leading-tight whitespace-nowrap">
-                Passport desk
+                Registration desk
                 <span className="block text-[11px] font-medium text-brand-600">CNCG New Delhi</span>
               </span>
             </Link>

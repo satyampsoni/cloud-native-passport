@@ -202,7 +202,7 @@ function Done({
           </svg>
         </span>
         <p className="mt-4 text-xl font-semibold">{returning ? `Your passport, ${givenName}` : <>You&apos;re registered, {givenName}!</>}</p>
-        <p className="mt-1 text-sm text-muted">Show this screen at the passport desk to collect your sticker.</p>
+        <p className="mt-1 text-sm text-muted">Show this screen at the registration desk to collect your sticker.</p>
       </div>
       <div className="enter enter-1 mt-6 rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 text-center">
         <p className="text-xs font-medium tracking-wide text-brand-700 uppercase">Your passport number</p>
@@ -217,10 +217,10 @@ function Done({
           photoUrl={photoUrl}
           passportNumber={passportNumber}
           qrCode={qrCode}
-          caption="Your sticker is printed when the desk issues your passport"
+          caption="Your sticker is printed when the registration desk issues your passport"
         />
       </div>
-      {photoFailed && <p className="mt-4 text-center text-sm text-accent">Your photo couldn&apos;t be saved. The desk can add it for you.</p>}
+      {photoFailed && <p className="mt-4 text-center text-sm text-accent">Your photo couldn&apos;t be saved. The registration desk can add it for you.</p>}
       <a href="/guide" className="mt-6 block rounded-xl border border-line bg-white px-4 py-3 text-sm hover:border-brand-500/60">
         <span className="font-medium text-navy">Collect stamps, share your story, level up</span>
         <span className="mt-0.5 block text-muted">See how the passport works →</span>
@@ -328,7 +328,7 @@ function RegisterFlow({ initial, onReset, persist }: { initial: RegistrationInpu
       <div ref={topRef} className="card p-6" role="status">
         <p className="text-lg font-semibold">You&apos;re already registered</p>
         <p className="mt-2 text-sm leading-relaxed text-muted">
-          A passport has already been requested with this email address. Visit the passport desk and the team will
+          A passport has already been requested with this email address. Visit the registration desk and the team will
           find your registration.
         </p>
         <button type="button" className="btn-secondary mt-5 h-11 w-full" onClick={onReset}>
